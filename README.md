@@ -21,6 +21,16 @@
 
 <br />
 
+
+## What is in 2.0
+
+* **MCP server 2.0**: loopback only, per-start bearer token, read-only by default, opt-in permissions with a confirmation prompt, schema-validated tools, redacted audit log. See [docs/MCP.md](docs/MCP.md).
+* **MCP Manager**, **Dashboard**, **PE Analyzer**, **Data Inspector**, **Settings** ([docs/SETTINGS.md](docs/SETTINGS.md)), status bar and a command palette (Ctrl+K), all under the `RageEngine` and `MCP` menus.
+* Dark client with the Rage Studios accent.
+* Based on Cheat Engine (GPL-2.0), see [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE).
+
+Build and test: `scripts\build.ps1 -Config All`, `scripts\verify.ps1`. CI runs the unit tests and a Release build on every push.
+
 ## Features
 
 <table>
