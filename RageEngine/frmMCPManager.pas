@@ -19,9 +19,9 @@ uses
 type
   TMCPManagerForm = class(TForm)
   private
-    Sidebar: TPanel;
+    Tree: TTreeView;
+    BottomBar: TPanel;
     Panels: array[0..2] of TPanel;
-    NavButtons: array[0..2] of TButton;
     FPage: Integer;
     StatusLabel, ResultLabel: TLabel;
     PortEdit: TEdit;
@@ -30,7 +30,8 @@ type
     FilterEdit: TEdit;
     Refresher: TTimer;
     procedure ShowPage(Index: Integer);
-    procedure NavClick(Sender: TObject);
+    procedure TreeChange(Sender: TObject; Node: TTreeNode);
+    procedure CloseClick(Sender: TObject);
     procedure BuildServerTab(Tab: TPanel);
     procedure BuildActivityTab(Tab: TPanel);
     procedure BuildWorkspaceTab(Tab: TPanel);
@@ -80,25 +81,38 @@ begin
   Height := 620;
   Constraints.MinWidth := 640;
   Constraints.MinHeight := 420;
-  Sidebar := TPanel.Create(Self);
-  Sidebar.Parent := Self;
-  Sidebar.Align := alLeft;
-  Sidebar.Width := 150;
-  Sidebar.BevelOuter := bvNone;
+  // Same layout as the Settings dialog: category tree on the left, pages on the right, button bar at the bottom.
+  BottomBar := TPanel.Create(Self);
+  BottomBar.Parent := Self;
+  BottomBar.Align := alBottom;
+  BottomBar.Height := 37;
+  BottomBar.BevelOuter := bvNone;
+  with TButton.Create(Self) do
+  begin
+    Parent := BottomBar;
+    Caption := 'Close';
+    Anchors := [akTop, akRight];
+    SetBounds(BottomBar.Width - 91, 6, 80, 25);
+    OnClick := @CloseClick;
+  end;
+  Tree := TTreeView.Create(Self);
+  Tree.Parent := Self;
+  Tree.Align := alLeft;
+  Tree.Width := 153;
+  Tree.ReadOnly := True;
+  Tree.ShowRoot := False;
+  Tree.HideSelection := False;
+  Tree.ScrollBars := ssVertical;
   for I := 0 to 2 do
   begin
-    NavButtons[I] := TButton.Create(Self);
-    NavButtons[I].Parent := Sidebar;
-    NavButtons[I].SetBounds(10, 14 + I * 42, 130, 34);
-    NavButtons[I].Caption := NavNames[I];
-    NavButtons[I].Tag := I;
-    NavButtons[I].OnClick := @NavClick;
+    Tree.Items.Add(nil, NavNames[I]);
     Panels[I] := TPanel.Create(Self);
     Panels[I].Parent := Self;
     Panels[I].Align := alClient;
     Panels[I].BevelOuter := bvNone;
     Panels[I].Visible := False;
   end;
+  Tree.OnChange := @TreeChange;
   BuildServerTab(Panels[0]);
   BuildActivityTab(Panels[1]);
   BuildWorkspaceTab(Panels[2]);
@@ -106,6 +120,7 @@ begin
   Refresher := TTimer.Create(Self);
   Refresher.Interval := 1000;
   Refresher.OnTimer := @RefreshAll;
+  Tree.Items[0].Selected := True;
   ShowPage(0);
   RefreshAll(nil);
 end;
@@ -118,14 +133,18 @@ begin
   for I := 0 to 2 do
   begin
     Panels[I].Visible := I = Index;
-    if I = Index then NavButtons[I].Font.Style := [fsBold] else NavButtons[I].Font.Style := [];
   end;
   RefreshAll(nil);
 end;
 
-procedure TMCPManagerForm.NavClick(Sender: TObject);
+procedure TMCPManagerForm.TreeChange(Sender: TObject; Node: TTreeNode);
 begin
-  ShowPage(TButton(Sender).Tag);
+  if Node <> nil then ShowPage(Node.Index);
+end;
+
+procedure TMCPManagerForm.CloseClick(Sender: TObject);
+begin
+  Close;
 end;
 
 function TMCPManagerForm.AddButton(Host: TWinControl; const ACaption: string;
