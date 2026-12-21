@@ -1,10 +1,11 @@
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=28&duration=3500&pause=1200&color=F97316&center=true&vCenter=true&width=700&lines=RageEngine.;Memory+Scanner+%26+Debugger.;Updated+for+Lazarus+4.8." />
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=28&duration=3500&pause=1200&color=F97316&center=true&vCenter=true&width=700&lines=RageEngine.;Memory+Scanner+%26+Debugger.;Built-in+MCP+for+AI+Assistants." />
 
 <p>
   <img src="https://img.shields.io/badge/Platform-Windows%20x64-F97316?style=flat-square&logo=windows&logoColor=white" />
   <img src="https://img.shields.io/badge/Built%20With-Lazarus%204.8%20%7C%20FPC%203.2.2-181818?style=flat-square" />
+  <img src="https://img.shields.io/badge/MCP-JSON--RPC%202.0-5865F2?style=flat-square" />
   <a href="https://github.com/hatingnights">
     <img src="https://img.shields.io/badge/Maintainer-hatingnights-181818?style=flat-square&logo=github" />
   </a>
@@ -16,7 +17,7 @@
 
 ## Overview
 
-**RageEngine** is a Windows x64 memory scanner, debugger, and reverse-engineering suite based on the open-source Cheat Engine codebase, updated and patched to compile cleanly on **Lazarus 4.8** and **Free Pascal 3.2.2**.
+**RageEngine** is a Windows x64 memory scanner, debugger, and reverse-engineering suite built with **Lazarus 4.8** and **Free Pascal 3.2.2**, featuring a built-in **MCP (Model Context Protocol)** server so AI assistants can inspect processes, scan memory, patch bytes, and run Lua/Auto-Assembler scripts directly.
 
 <br />
 
@@ -26,11 +27,11 @@
 <tr>
 <td width="50%" valign="top">
 
-**01 / Memory Scanner**
+**01 / Memory Scanner & AoB**
 
 Fast multi-type memory scanning and filtering.
 
-- Exact, unknown, and value-between scans
+- Exact, changed, unchanged, increased, decreased scans
 - `int32`, `int64`, `float`, `double`, `string`, `AoB`
 - Pointer scanner & structure dissector
 
@@ -50,24 +51,24 @@ Full x86/x64 debugging and code inspection.
 <tr>
 <td width="50%" valign="top">
 
-**03 / Lua Scripting Engine**
+**03 / Built-in MCP Server**
 
-Extensible automation and custom UI tools.
+Full AI assistant integration via `MCP` menu.
 
-- Embedded Lua 5.3 engine
-- Custom forms, hotkeys, and trainers
-- Full memory & process API
+- `list_processes`, `open_process`, `list_modules`
+- `read_memory`, `write_memory`, `scan_memory`, `aob_scan`
+- `get_address_list`, `run_lua` (Auto-Assembler & more)
 
 </td>
 <td width="50%" valign="top">
 
 **04 / Lazarus 4.8 Ready**
 
-Patched for modern Free Pascal / Lazarus toolchains.
+Clean 64-bit Release build via `lazbuild`.
 
-- `AVL_Tree` migration (`laz_avl_Tree`)
-- `LazFileUtils` & `TCustomVirtualStringTree` fixes
-- 64-bit Release build via `lazbuild`
+- `AVL_Tree` & `LazFileUtils` updated
+- `TCustomVirtualStringTree` support
+- Ready-to-run `RageEngine-x86_64.exe` in Releases
 
 </td>
 </tr>
@@ -80,7 +81,7 @@ Patched for modern Free Pascal / Lazarus toolchains.
 Requires **Lazarus 4.8** (with FPC 3.2.2):
 
 ```bash
-lazbuild --lazarusdir="C:\lazarus" --bm="Release 64-Bit" "Cheat Engine\cheatengine.lpi"
+lazbuild --lazarusdir="C:\lazarus" --bm="Release 64-Bit" "RageEngine\cheatengine.lpi"
 ```
 
 ---
