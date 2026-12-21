@@ -7,9 +7,14 @@ interface
 uses
   Windows, Classes, SysUtils, fphttpserver, fpjson, jsonparser,
   jwaWindows, ProcessHandlerUnit, NewKernelHandler, LuaHandler,
-  lauxlib, lua, syncobjs;
+  lauxlib, lua, syncobjs, mcpcore, peanalyzer;
 
 type
+  TLocalHTTPServer = class(TFPHTTPServer)
+  public
+    property Address;
+  end;
+
   TScanEntry = record
     Address: PtrUInt;
     LastInt32: Int32;
@@ -18,11 +23,13 @@ type
 
   TMCPServerThread = class(TThread)
   private
-    FServer: TFPHTTPServer;
+    FServer: TLocalHTTPServer;
     FPort: Word;
+    FToken: string;
     FScanResults: array of TScanEntry;
     FLuaCode: string;
     FLuaOutput: string;
+    FClient: string;
     procedure ExecLuaSync;
     procedure HandleRequest(Sender: TObject; var ARequest: TFPHTTPConnectionRequest;
       var AResponse: TFPHTTPConnectionResponse);
@@ -45,9 +52,27 @@ function StartMCPServer(APort: Word = 18337): Boolean;
 procedure StopMCPServer;
 function IsMCPServerRunning: Boolean;
 function GetMCPConfigJson(APort: Word = 18337): string;
+function GetMCPPort: Word;
+procedure SetMCPWriteWorkspace(Enabled: Boolean);
+procedure SetMCPAnalyze(Enabled: Boolean);
+procedure RevokeMCPPermissions;
 
 implementation
 
+function BCryptGenRandom(Algorithm: Pointer; Buffer: Pointer; Size, Flags: Cardinal): LongInt;
+  stdcall; external 'bcrypt.dll';
+
+function NewLocalToken: string;
+var
+  Bytes: array[0..31] of Byte;
+  I: Integer;
+begin
+  if BCryptGenRandom(nil, @Bytes[0], SizeOf(Bytes), 2) <> 0 then
+    raise Exception.Create('Unable to generate MCP token');
+  Result := '';
+  for I := Low(Bytes) to High(Bytes) do
+    Result := Result + IntToHex(Bytes[I], 2);
+end;
 function StartMCPServer(APort: Word): Boolean;
 begin
   if MCPThread <> nil then Exit(True);
@@ -72,19 +97,15 @@ end;
 
 function IsMCPServerRunning: Boolean;
 begin
-  Result := MCPThread <> nil;
+  Result := (MCPThread <> nil) and not MCPThread.Finished;
 end;
 
 function GetMCPConfigJson(APort: Word): string;
 begin
-  Result :=
-    '{' + LineEnding +
-    '  "mcpServers": {' + LineEnding +
-    '    "rage-engine": {' + LineEnding +
-    '      "url": "http://127.0.0.1:' + IntToStr(APort) + '/mcp"' + LineEnding +
-    '    }' + LineEnding +
-    '  }' + LineEnding +
-    '}';
+  if MCPThread = nil then Exit('{}');
+  Result := '{"mcpServers":{"rage-engine":{"url":"http://127.0.0.1:' +
+    IntToStr(APort) + '/mcp","headers":{"Authorization":"Bearer ' +
+    MCPThread.FToken + '"}}}}';
 end;
 
 { TMCPServerThread }
@@ -94,7 +115,11 @@ begin
   inherited Create(True);
   FreeOnTerminate := False;
   FPort := APort;
-  FServer := TFPHTTPServer.Create(nil);
+  FToken := NewLocalToken;
+  FClient := 'unknown';
+  Core.NewSession;
+  FServer := TLocalHTTPServer.Create(nil);
+  FServer.Address := '127.0.0.1';
   FServer.Port := FPort;
   FServer.Threaded := True;
   FServer.OnRequest := @HandleRequest;
@@ -157,16 +182,25 @@ procedure TMCPServerThread.HandleRequest(Sender: TObject;
   var ARequest: TFPHTTPConnectionRequest;
   var AResponse: TFPHTTPConnectionResponse);
 begin
-  AResponse.CustomHeaders.Values['Access-Control-Allow-Origin'] := '*';
-  AResponse.CustomHeaders.Values['Access-Control-Allow-Headers'] := 'Content-Type';
-
-  if ARequest.Method = 'OPTIONS' then
+  AResponse.ContentType := 'application/json';
+  if ARequest.URI <> '/mcp' then
   begin
-    AResponse.Code := 204;
-    AResponse.Content := '';
+    AResponse.Code := 404;
+    AResponse.Content := '{"error":"Endpoint not found"}';
     Exit;
   end;
-
+  if ARequest.CustomHeaders.Values['Origin'] <> '' then
+  begin
+    AResponse.Code := 403;
+    AResponse.Content := '{"error":"Browser origins are not allowed"}';
+    Exit;
+  end;
+  if ARequest.Authorization <> 'Bearer ' + FToken then
+  begin
+    AResponse.Code := 401;
+    AResponse.Content := '{"error":"Authentication required"}';
+    Exit;
+  end;
   if ARequest.Method = 'GET' then
   begin
     AResponse.Code := 200;
@@ -179,7 +213,14 @@ begin
   begin
     AResponse.Code := 200;
     AResponse.ContentType := 'application/json';
+    if Length(ARequest.Content) > 1024 * 1024 then
+    begin
+      AResponse.Code := 413;
+      AResponse.Content := '{"error":"Request too large"}';
+      Exit;
+    end;
     AResponse.Content := DispatchJsonRpc(ARequest.Content);
+    if AResponse.Content = '' then AResponse.Code := 202;
     Exit;
   end;
 
@@ -205,75 +246,359 @@ end;
 
 function TMCPServerThread.ToolListJson: TJSONObject;
 var
+  I: Integer;
+  M: TMCPToolMeta;
+  T: TJSONObject;
   Tools: TJSONArray;
-
-  procedure AddTool(const AName, ADesc: string; Props: TJSONObject; Req: array of string);
-  var
-    T, Schema: TJSONObject;
-    ReqArr: TJSONArray;
-    i: Integer;
-  begin
-    T := TJSONObject.Create;
-    T.Add('name', AName);
-    T.Add('description', ADesc);
-    Schema := TJSONObject.Create;
-    Schema.Add('type', 'object');
-    Schema.Add('properties', Props);
-    if Length(Req) > 0 then
-    begin
-      ReqArr := TJSONArray.Create;
-      for i := 0 to High(Req) do
-        ReqArr.Add(Req[i]);
-      Schema.Add('required', ReqArr);
-    end;
-    T.Add('inputSchema', Schema);
-    Tools.Add(T);
-  end;
-
-var
-  P: TJSONObject;
 begin
   Result := TJSONObject.Create;
   Tools := TJSONArray.Create;
-
-  AddTool('get_process_info', 'Get the currently attached process PID, handle status, and scan count.', TJSONObject.Create, []);
-
-  P := TJSONObject.Create;
-  P.Add('filter', TJSONObject.Create(['type', 'string', 'description', 'Optional substring filter for process name']));
-  AddTool('list_processes', 'List running Windows processes with PID and executable name.', P, []);
-
-  AddTool('list_modules', 'List loaded DLLs/modules (base address, size, name) of the currently attached process.', TJSONObject.Create, []);
-
-  P := TJSONObject.Create;
-  P.Add('pid', TJSONObject.Create(['type', 'integer', 'description', 'Target process ID']));
-  AddTool('open_process', 'Attach RageEngine to a target process by PID.', P, ['pid']);
-
-  P := TJSONObject.Create;
-  P.Add('address', TJSONObject.Create(['type', 'string', 'description', 'Hexadecimal memory address (e.g. 0x7FF600001000)']));
-  P.Add('size', TJSONObject.Create(['type', 'integer', 'description', 'Number of bytes to read (1..4096)']));
-  AddTool('read_memory', 'Read raw bytes, int32, int64, float, double, and ASCII from the attached process.', P, ['address', 'size']);
-
-  P := TJSONObject.Create;
-  P.Add('address', TJSONObject.Create(['type', 'string', 'description', 'Hexadecimal memory address']));
-  P.Add('type', TJSONObject.Create(['type', 'string', 'description', 'Value type: int32, int64, float, double, bytes, string']));
-  P.Add('value', TJSONObject.Create(['type', 'string', 'description', 'New value (or space-separated hex bytes for bytes type)']));
-  AddTool('write_memory', 'Write typed data or raw hex bytes to memory in the attached process.', P, ['address', 'type', 'value']);
-
-  P := TJSONObject.Create;
-  P.Add('mode', TJSONObject.Create(['type', 'string', 'description', 'Scan mode: first, next, changed, unchanged, increased, decreased, reset']));
-  P.Add('type', TJSONObject.Create(['type', 'string', 'description', 'Value type: int32 or float']));
-  P.Add('value', TJSONObject.Create(['type', 'string', 'description', 'Exact value (required for first/next)']));
-  AddTool('scan_memory', 'Perform First Scan or Next Scan on the attached process memory.', P, ['mode']);
-
-  P := TJSONObject.Create;
-  P.Add('pattern', TJSONObject.Create(['type', 'string', 'description', 'Hex pattern with ?? wildcards (e.g. "48 8B 05 ?? ?? ?? ??")']));
-  AddTool('aob_scan', 'Scan executable/committed memory for an Array of Bytes (AoB) pattern with wildcards.', P, ['pattern']);
-
-  P := TJSONObject.Create;
-  P.Add('code', TJSONObject.Create(['type', 'string', 'description', 'Lua code to execute inside RageEngine (supports autoAssemble, disassemble, getAddress, etc.)']));
-  AddTool('run_lua', 'Execute Lua script in RageEngine main thread (full access to Auto-Assembler, Disassembler, AddressList, PointerScan).', P, ['code']);
-
+  for I := 0 to ToolCount - 1 do
+  begin
+    M := ToolMetaAt(I);
+    if not Core.Allowed(M.Permission) then Continue; // availability in current mode
+    T := TJSONObject.Create;
+    T.Add('name', M.Name);
+    T.Add('description', M.Description + ' [' + M.Category + ', needs ' + PermissionName(M.Permission) + ']');
+    T.Add('inputSchema', GetJSON(M.InputSchema));
+    Tools.Add(T);
+  end;
   Result.Add('tools', Tools);
+end;
+
+function GetMCPPort: Word;
+begin
+  if MCPThread <> nil then Result := MCPThread.Port else Result := 0;
+end;
+
+procedure SetMCPWriteWorkspace(Enabled: Boolean);
+begin
+  if Enabled then Core.SetPermissions(Core.GetPermissions + [mpWriteWorkspace])
+  else Core.SetPermissions(Core.GetPermissions - [mpWriteWorkspace]);
+end;
+
+procedure SetMCPAnalyze(Enabled: Boolean);
+begin
+  if Enabled then Core.SetPermissions(Core.GetPermissions + [mpAnalyze])
+  else Core.SetPermissions(Core.GetPermissions - [mpAnalyze]);
+end;
+
+procedure RevokeMCPPermissions;
+begin
+  Core.RevokeAll;
+end;
+
+function ValidateArgs(const M: TMCPToolMeta; Args: TJSONObject; out Err: string): Boolean;
+var
+  Schema: TJSONObject;
+  Props: TJSONObject;
+  Req, EnumArr: TJSONArray;
+  I, J: Integer;
+  K, Ty: string;
+  P: TJSONObject;
+  V: TJSONData;
+  EnumOk: Boolean;
+begin
+  Result := False;
+  Err := '';
+  Schema := TJSONObject(GetJSON(M.InputSchema));
+  try
+    Props := Schema.Objects['properties'];
+    if Schema.Find('required') is TJSONArray then
+    begin
+      Req := Schema.Arrays['required'];
+      for I := 0 to Req.Count - 1 do
+        if (Args = nil) or (Args.Find(Req.Strings[I]) = nil) then
+        begin
+          Err := 'Missing required parameter: ' + Req.Strings[I];
+          Exit;
+        end;
+    end;
+    if Args = nil then Exit(True);
+    for I := 0 to Args.Count - 1 do
+    begin
+      K := Args.Names[I];
+      if not (Props.Find(K) is TJSONObject) then
+      begin
+        Err := 'Unknown parameter: ' + K;
+        Exit;
+      end;
+      P := Props.Objects[K];
+      V := Args.Items[I];
+      Ty := P.Get('type', '');
+      if Ty = 'string' then
+      begin
+        if V.JSONType <> jtString then begin Err := K + ' must be a string'; Exit; end;
+        if Length(V.AsString) > P.Get('maxLength', MaxInt) then begin Err := K + ' is too long'; Exit; end;
+        if P.Find('enum') is TJSONArray then
+        begin
+          EnumArr := P.Arrays['enum'];
+          EnumOk := False;
+          for J := 0 to EnumArr.Count - 1 do
+            if EnumArr.Strings[J] = V.AsString then EnumOk := True;
+          if not EnumOk then begin Err := K + ' has an unsupported value'; Exit; end;
+        end;
+      end
+      else if Ty = 'integer' then
+      begin
+        if not ((V.JSONType = jtNumber) and (TJSONNumber(V).NumberType in [ntInteger, ntInt64])) then
+        begin Err := K + ' must be an integer'; Exit; end;
+        if V.AsInt64 < P.Get('minimum', Int64(Low(Int64))) then begin Err := K + ' is below the minimum'; Exit; end;
+        if V.AsInt64 > P.Get('maximum', Int64(High(Int64))) then begin Err := K + ' is above the maximum'; Exit; end;
+      end;
+    end;
+    Result := True;
+  finally
+    Schema.Free;
+  end;
+end;
+
+function ArgInt(Args: TJSONObject; const Key: string; Def: Integer): Integer;
+begin
+  if (Args <> nil) and (Args.Find(Key) <> nil) then Result := Args.Get(Key, Def) else Result := Def;
+end;
+
+function ArgStr(Args: TJSONObject; const Key, Def: string): string;
+begin
+  if (Args <> nil) and (Args.Find(Key) <> nil) then Result := Args.Get(Key, Def) else Result := Def;
+end;
+
+function PermsToJson(P: TMCPPermissions): TJSONArray;
+var
+  X: TMCPPermission;
+begin
+  Result := TJSONArray.Create;
+  for X := Low(TMCPPermission) to High(TMCPPermission) do
+    if X in P then Result.Add(PermissionName(X));
+end;
+
+{ Executes one registry tool. Returns structured data; Failed/Summary describe the outcome. }
+function ExecuteCoreTool(const Name, Client: string; Args: TJSONObject;
+  out Failed: Boolean; out Summary: string): TJSONObject;
+var
+  Err, PathArg: string;
+  B: TBytes;
+  Id, A, Bn, I: Integer;
+  Cmp, Meta: TJSONObject;
+  Arr: TJSONArray;
+  Doc: TJSONObject;
+  R: TPEAnalysisResult;
+  Sz: Int64;
+  Sr: TSearchRec;
+begin
+  Failed := False;
+  Summary := 'ok';
+  Result := TJSONObject.Create;
+
+  if Name = 'get_engine_info' then
+  begin
+    Result.Add('name', 'RageEngine');
+    Result.Add('version', '2.0.0-dev');
+    Result.Add('api_version', MCP_API_VERSION);
+    Result.Add('snapshot_format_version', SNAPSHOT_FORMAT_VERSION);
+    Result.Add('compiler', 'FPC ' + {$I %FPCVERSION%});
+    Result.Add('arch', 'x86_64');
+    Result.Add('transport', 'http://127.0.0.1 (streamable POST, no SSE)');
+  end
+  else if Name = 'get_engine_status' then
+  begin
+    Result.Add('running', IsMCPServerRunning);
+    Result.Add('port', GetMCPPort);
+    Result.Add('uptime_seconds', Core.Uptime);
+    Result.Add('calls_logged', Core.AuditCount);
+    Result.Add('permissions', PermsToJson(Core.GetPermissions));
+  end
+  else if Name = 'get_capabilities' then
+  begin
+    Arr := TJSONArray.Create;
+    for I := 0 to ToolCount - 1 do
+    begin
+      Meta := TJSONObject.Create;
+      Meta.Add('name', ToolMetaAt(I).Name);
+      Meta.Add('category', ToolMetaAt(I).Category);
+      Meta.Add('permission', PermissionName(ToolMetaAt(I).Permission));
+      Meta.Add('timeout_ms', ToolMetaAt(I).TimeoutMs);
+      Meta.Add('version', ToolMetaAt(I).Version);
+      Meta.Add('doc', ToolMetaAt(I).Doc);
+      Meta.Add('available', Core.Allowed(ToolMetaAt(I).Permission));
+      Arr.Add(Meta);
+    end;
+    Result.Add('tools', Arr);
+    Result.Add('process_access', 'disabled (no authorization model in this build)');
+  end
+  else if Name = 'get_diagnostics' then
+  begin
+    Result.Add('permissions', PermsToJson(Core.GetPermissions));
+    Result.Add('max_request_bytes', 1024 * 1024);
+    Result.Add('max_buffer_bytes', MAX_BUFFER_BYTES);
+    Result.Add('audit_entries', Core.AuditCount);
+    Result.Add('bookmarks', Core.BookmarkCount);
+    Result.Add('snapshots', Core.SnapshotCount);
+    Result.Add('binding', '127.0.0.1');
+  end
+  else if Name = 'get_session_info' then
+  begin
+    Result.Add('session', Core.Session);
+    Result.Add('uptime_seconds', Core.Uptime);
+    Result.Add('client', Client);
+    Result.Add('permissions', PermsToJson(Core.GetPermissions));
+  end
+  else if Name = 'get_tool_history' then
+  begin
+    Arr := Core.AuditPage(ArgInt(Args, 'offset', 0), ArgInt(Args, 'limit', 20), ArgStr(Args, 'filter', ''));
+    Result.Add('items', Arr);
+    Result.Add('total_logged', Core.AuditCount);
+  end
+  else if Name = 'analyze_pe_file' then
+  begin
+    PathArg := ArgStr(Args, 'path', '');
+    if (Pos('..', PathArg) > 0) or (Pos('\\', PathArg) = 1) or (Pos('//', PathArg) = 1) then
+    begin
+      Failed := True; Summary := 'Path rejected';
+      Result.Add('error', 'Relative traversal and UNC paths are not accepted');
+      Exit;
+    end;
+    if not FileExists(PathArg) then
+    begin
+      Failed := True; Summary := 'File not found';
+      Result.Add('error', 'File not found');
+      Exit;
+    end;
+    Sz := 0;
+    if SysUtils.FindFirst(PathArg, faAnyFile, Sr) = 0 then begin Sz := Sr.Size; SysUtils.FindClose(Sr); end;
+    if Sz > 512 * 1024 * 1024 then
+    begin
+      Failed := True; Summary := 'File too large';
+      Result.Add('error', 'File exceeds 512 MiB');
+      Exit;
+    end;
+    R := AnalyzePEFile(PathArg);
+    Result.Free;
+    Result := PEAnalysisToJSON(R);
+    Failed := not R.Valid;
+    if Failed then Summary := R.ErrorMsg else Summary := R.Architecture;
+  end
+  else if Name = 'inspect_buffer' then
+  begin
+    if not HexToBytes(ArgStr(Args, 'hex', ''), B, Err) then
+    begin
+      Failed := True; Summary := Err;
+      Result.Add('error', Err);
+      Exit;
+    end;
+    Result.Free;
+    Result := InspectBuffer(B, ArgStr(Args, 'endianness', 'little'));
+    Summary := IntToStr(Length(B)) + ' bytes';
+  end
+  else if Name = 'add_bookmark' then
+  begin
+    Id := Core.AddBookmark(ArgStr(Args, 'name', ''), ArgStr(Args, 'address', ''),
+      ArgStr(Args, 'note', ''), 'ai:' + Client, pvUnverified, Err);
+    if Id = 0 then
+    begin
+      Failed := True; Summary := Err;
+      Result.Add('error', Err);
+    end
+    else
+    begin
+      Result.Add('id', Id);
+      Result.Add('provenance', 'unverified');
+      Summary := 'bookmark ' + IntToStr(Id);
+    end;
+  end
+  else if Name = 'list_bookmarks' then
+  begin
+    Result.Free;
+    Result := Core.BookmarksJson(ArgInt(Args, 'offset', 0), ArgInt(Args, 'limit', 20));
+  end
+  else if Name = 'save_snapshot' then
+  begin
+    if not HexToBytes(ArgStr(Args, 'hex', ''), B, Err) then
+    begin
+      Failed := True; Summary := Err;
+      Result.Add('error', Err);
+      Exit;
+    end;
+    Id := Core.AddSnapshot(ArgStr(Args, 'name', ''), ArgStr(Args, 'note', ''), B, Err);
+    if Id = 0 then
+    begin
+      Failed := True; Summary := Err;
+      Result.Add('error', Err);
+    end
+    else
+    begin
+      Result.Add('id', Id);
+      Result.Add('sha1', SHA1Hex(B));
+      Summary := 'snapshot ' + IntToStr(Id);
+    end;
+  end
+  else if Name = 'list_snapshots' then
+  begin
+    Result.Free;
+    Result := Core.SnapshotsJson;
+  end
+  else if Name = 'get_snapshot_metadata' then
+  begin
+    Meta := Core.SnapshotMeta(ArgInt(Args, 'id', 0));
+    if Meta = nil then
+    begin
+      Failed := True; Summary := 'Snapshot not found';
+      Result.Add('error', Summary);
+    end
+    else
+    begin
+      Result.Free;
+      Result := Meta;
+    end;
+  end
+  else if Name = 'compare_snapshots' then
+  begin
+    A := ArgInt(Args, 'a', 0);
+    Bn := ArgInt(Args, 'b', 0);
+    Cmp := Core.CompareSnapshots(A, Bn, ArgInt(Args, 'max_runs', 50));
+    if Cmp = nil then
+    begin
+      Failed := True; Summary := 'Snapshot not found';
+      Result.Add('error', Summary);
+    end
+    else
+    begin
+      Result.Free;
+      Result := Cmp;
+      Summary := IntToStr(Cmp.Get('changed_bytes', 0)) + ' bytes differ';
+    end;
+  end
+  else if Name = 'export_analysis' then
+  begin
+    Doc := Result;
+    Doc.Add('format', 'rageengine-analysis');
+    Doc.Add('format_version', 1);
+    Doc.Add('session', Core.Session);
+    Doc.Add('bookmarks', Core.BookmarksJson(0, 100));
+    Doc.Add('snapshots', Core.SnapshotsJson);
+    Doc.Add('note', 'AI-originated entries carry provenance "unverified" until a human confirms them.');
+  end
+  else
+  begin
+    Failed := True; Summary := 'Unknown tool';
+    Result.Add('error', 'Unknown tool: ' + Name);
+  end;
+end;
+
+function WrapToolResult(Data: TJSONObject; Failed: Boolean): TJSONObject;
+var
+  Arr: TJSONArray;
+  Item: TJSONObject;
+begin
+  Result := TJSONObject.Create;
+  Arr := TJSONArray.Create;
+  Item := TJSONObject.Create;
+  Item.Add('type', 'text');
+  Item.Add('text', Data.AsJSON);
+  Arr.Add(Item);
+  Result.Add('content', Arr);
+  Result.Add('structuredContent', Data);
+  if Failed then Result.Add('isError', True);
 end;
 
 function ParseHexAddr(const S: string; out Addr: PtrUInt): Boolean;
@@ -666,7 +991,12 @@ var
   Data: TJSONData;
   ReqObj, RespObj, ParamsObj, ResObj, ServerInfo, Caps: TJSONObject;
   IdData: TJSONData;
-  RpcMethod, ToolName: string;
+  RpcMethod, ToolName, ClientVer, ArgErr, Summ: string;
+  CallArgs, Data2: TJSONObject;
+  Meta: TMCPToolMeta;
+  Seq, T0: Int64;
+  Dur: Integer;
+  Failed: Boolean;
 begin
   RespObj := TJSONObject.Create;
   RespObj.Add('jsonrpc', '2.0');
@@ -690,21 +1020,41 @@ begin
       RespObj.Add('id', TJSONNull.Create);
 
     RpcMethod := ReqObj.Get('method', '');
+    if (ReqObj.Get('jsonrpc', '') = '2.0') and (RpcMethod <> '') and (IdData = nil) then
+    begin
+      ReqObj.Free;
+      RespObj.Free;
+      Exit('');
+    end;
     ParamsObj := nil;
     if ReqObj.Find('params') is TJSONObject then
       ParamsObj := TJSONObject(ReqObj.Find('params'));
 
-    if RpcMethod = 'initialize' then
+    if (ReqObj.Get('jsonrpc', '') <> '2.0') or (RpcMethod = '') then
+      RespObj.Add('error', TJSONObject.Create(['code', -32600, 'message', 'Invalid Request']))
+    else if RpcMethod = 'ping' then
+      RespObj.Add('result', TJSONObject.Create)
+    else if RpcMethod = 'initialize' then
     begin
       ResObj := TJSONObject.Create;
-      ResObj.Add('protocolVersion', '2024-11-05');
+      ClientVer := '';
+      if ParamsObj <> nil then
+      begin
+        ClientVer := ParamsObj.Get('protocolVersion', '');
+        if ParamsObj.Find('clientInfo') is TJSONObject then
+          FClient := Copy(RedactSecrets(TJSONObject(ParamsObj.Find('clientInfo')).Get('name', 'unknown')), 1, 48);
+      end;
+      if (ClientVer <> '2024-11-05') and (ClientVer <> '2025-03-26') and (ClientVer <> '2025-06-18') then
+        ClientVer := '2025-06-18';
+      ResObj.Add('protocolVersion', ClientVer);
       ServerInfo := TJSONObject.Create;
       ServerInfo.Add('name', 'RageEngine-MCP');
-      ServerInfo.Add('version', '1.0.0');
+      ServerInfo.Add('version', '2.0.0-dev');
       ResObj.Add('serverInfo', ServerInfo);
       Caps := TJSONObject.Create;
       Caps.Add('tools', TJSONObject.Create);
       ResObj.Add('capabilities', Caps);
+      Core.Log(FClient, 'initialize', 'ok', 'protocol ' + ClientVer, 0);
       RespObj.Add('result', ResObj);
     end
     else if RpcMethod = 'notifications/initialized' then
@@ -722,10 +1072,46 @@ begin
       else
       begin
         ToolName := ParamsObj.Get('name', '');
+        CallArgs := nil;
         if ParamsObj.Find('arguments') is TJSONObject then
-          RespObj.Add('result', CallTool(ToolName, TJSONObject(ParamsObj.Find('arguments'))))
+          CallArgs := TJSONObject(ParamsObj.Find('arguments'));
+        T0 := GetTickCount64;
+        if not FindToolMeta(ToolName, Meta) then
+        begin
+          Core.Log(FClient, Copy(ToolName, 1, 48), 'error', 'unknown tool', 0);
+          RespObj.Add('error', TJSONObject.Create(['code', -32602, 'message', 'Unknown tool']));
+        end
+        else if not Core.Allowed(Meta.Permission) then
+        begin
+          Core.Log(FClient, ToolName, 'denied', 'needs ' + PermissionName(Meta.Permission), 0);
+          Data2 := TJSONObject.Create;
+          Data2.Add('error', 'Permission "' + PermissionName(Meta.Permission) +
+            '" is not granted. Enable it in the MCP Manager.');
+          RespObj.Add('result', WrapToolResult(Data2, True));
+        end
+        else if not ValidateArgs(Meta, CallArgs, ArgErr) then
+        begin
+          Core.Log(FClient, ToolName, 'error', ArgErr, 0);
+          RespObj.Add('error', TJSONObject.Create(['code', -32602, 'message', ArgErr]));
+        end
         else
-          RespObj.Add('result', CallTool(ToolName, nil));
+        begin
+          Seq := Core.BeginCall(FClient, ToolName);
+          try
+            Data2 := ExecuteCoreTool(ToolName, FClient, CallArgs, Failed, Summ);
+          except
+            on E: Exception do
+            begin
+              Failed := True; Summ := E.ClassName;
+              Data2 := TJSONObject.Create;
+              Data2.Add('error', 'Internal error');
+            end;
+          end;
+          Dur := Integer(GetTickCount64 - T0);
+          if Dur > Meta.TimeoutMs then Summ := Summ + ' (exceeded ' + IntToStr(Meta.TimeoutMs) + ' ms budget)';
+          if Failed then Core.EndCall(Seq, 'error', Summ, Dur) else Core.EndCall(Seq, 'ok', Summ, Dur);
+          RespObj.Add('result', WrapToolResult(Data2, Failed));
+        end;
       end;
     end
     else

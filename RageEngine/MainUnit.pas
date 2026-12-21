@@ -550,6 +550,8 @@ type
     Logo: TImage;
     MainMenu1: TMainMenu;
     miMCP: TMenuItem;
+    miStaticPE: TMenuItem;
+    miMCPManager: TMenuItem;
     miMCPToggle: TMenuItem;
     miMCPCopyConfig: TMenuItem;
     miMCPStatus: TMenuItem;
@@ -1085,6 +1087,8 @@ type
 
 
     procedure OnMCPToggleClick(Sender: TObject);
+    procedure OnStaticPEClick(Sender: TObject);
+    procedure OnMCPManagerClick(Sender: TObject);
     procedure OnMCPCopyConfigClick(Sender: TObject);
 
     property foundcount: int64 read ffoundcount write setfoundcount;
@@ -1131,7 +1135,7 @@ uses cefuncproc, MainUnit2, ProcessWindowUnit, MemoryBrowserFormUnit, TypePopup,
   multilineinputqueryunit {$ifdef windows},winsapi{$endif} ,LuaClass, Filehandler{$ifdef windows}, feces{$endif}
   {$ifdef windows},frmDBVMWatchConfigUnit, frmDotNetObjectListUnit{$endif} ,ceregistry ,UnexpectedExceptionsHelper
   ,frmFoundlistPreferencesUnit, fontSaveLoadRegistry{$ifdef windows}, cheatecoins{$endif},strutils, iptlogdisplay,
-  libcepack, symbolsync, mcpserver;
+  libcepack, symbolsync, mcpserver, frmStaticPE, frmMCPManager;
 
 resourcestring
   rsInvalidStartAddress = 'Invalid start address: %s';
@@ -5933,6 +5937,16 @@ begin
 end;
 
 
+procedure TMainForm.OnStaticPEClick(Sender: TObject);
+begin
+  ShowStaticPEAnalyzer;
+end;
+
+procedure TMainForm.OnMCPManagerClick(Sender: TObject);
+begin
+  ShowMCPManager;
+end;
+
 procedure TMainForm.OnMCPToggleClick(Sender: TObject);
 begin
   if IsMCPServerRunning then
@@ -5955,6 +5969,11 @@ end;
 
 procedure TMainForm.OnMCPCopyConfigClick(Sender: TObject);
 begin
+  if not IsMCPServerRunning then
+  begin
+    ShowMessage('Start the MCP server to obtain its current token.');
+    Exit;
+  end;
   Clipboard.AsText := GetMCPConfigJson(18337);
   ShowMessage('MCP JSON config copied to clipboard!');
 end;
@@ -6004,10 +6023,18 @@ begin
   miMCPStatus := TMenuItem.Create(miMCP);
   miMCPStatus.Caption := 'Status: Stopped';
   miMCPStatus.Enabled := False;
+  miMCPManager := TMenuItem.Create(miMCP);
+  miMCPManager.Caption := 'MCP Manager...';
+  miMCPManager.OnClick := @OnMCPManagerClick;
+  miMCP.Add(miMCPManager);
   miMCP.Add(miMCPToggle);
   miMCP.Add(miMCPCopyConfig);
   miMCP.Add(miMCPStatus);
   MainMenu1.Items.Insert(MainMenu1.Items.Count - 1, miMCP);
+  miStaticPE := TMenuItem.Create(MainMenu1);
+  miStaticPE.Caption := 'PE Analyzer';
+  miStaticPE.OnClick := @OnStaticPEClick;
+  MainMenu1.Items.Insert(MainMenu1.Items.Count - 1, miStaticPE);
 
 
 
