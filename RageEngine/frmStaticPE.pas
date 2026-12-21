@@ -9,7 +9,7 @@ procedure ShowStaticPEAnalyzer;
 implementation
 
 uses Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Dialogs,
-  fpjson, peanalyzer, ragetheme;
+  fpjson, peanalyzer, betterControls;
 
 type
   TStaticPEForm = class(TForm)
@@ -54,7 +54,6 @@ begin
   Report.ReadOnly := True;
   Report.ScrollBars := ssBoth;
   Report.WordWrap := False;
-  ApplyRageTheme(Self);
 end;
 
 procedure TStaticPEForm.OpenFile(Sender: TObject);

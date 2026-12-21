@@ -109,7 +109,7 @@ implementation
 uses forms, controls, Registry, Win32Proc{$ifndef skip_mainunit2}, mainunit2{$endif};
 
 {$ifdef skip_mainunit2}
-const strCheatEngine='Cheat Engine';
+const strCheatEngine='RageEngine';
 {$endif}
 
 
@@ -339,6 +339,22 @@ initialization
           ColorSet.CheckboxCheckMarkColor:=InvertColor(ColorSet.CheckboxFillColor);
           ColorSet.InactiveCheckboxCheckMarkColor:=InvertColor(ColorSet.CheckboxCheckMarkColor);
 
+          // Rage Studios palette (BGR): surface #121216, panel #1A1A22, border #2E303C, text #E6EAF0, accent #F86E00
+          ColorSet.TextBackground:=$00161212;
+          ColorSet.EditBackground:=$002D2322;
+          ColorSet.FontColor:=$00F0EAE6;
+          ColorSet.InactiveFontColor:=$00AF9C96;
+          ColorSet.ButtonBorderColor:=$003C302E;
+          ColorSet.ButtonBorderColorHover:=$00006EF8;
+          ColorSet.CheckboxFillColor:=$00006EF8;
+          ColorSet.InactiveCheckboxFillColor:=$003C302E;
+          ColorSet.CheckboxCheckMarkColor:=clWhite;
+          ColorSet.InactiveCheckboxCheckMarkColor:=$00AF9C96;
+          clWindow:=$00161212;
+          clBtnFace:=$00221A1A;
+          clBtnText:=$00F0EAE6;
+          clWindowText:=$00F0EAE6;
+          clBtnBorder:=$003C302E;
           darkmodestring:=' dark';
         end;
       end;

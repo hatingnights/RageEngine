@@ -25,7 +25,7 @@ object Form4: TForm4
     BorderSpacing.Left = 8
     BorderSpacing.Top = 8
     BorderSpacing.Right = 8
-    Caption = 'Well done, you''ve completed the tutorial of Cheat Engine.'
+    Caption = 'Well done, you''ve completed the tutorial of RageEngine.'
     ParentColor = False
   end
   object Label2: TLabel

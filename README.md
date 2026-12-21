@@ -81,7 +81,7 @@ Clean 64-bit Release build via `lazbuild`.
 Requires **Lazarus 4.8** (with FPC 3.2.2):
 
 ```bash
-lazbuild --lazarusdir="C:\lazarus" --bm="Release 64-Bit" "RageEngine\cheatengine.lpi"
+lazbuild --lazarusdir="C:\lazarus" --bm="Release 64-Bit" "RageEngine\RageEngine.lpi"
 ```
 
 ---

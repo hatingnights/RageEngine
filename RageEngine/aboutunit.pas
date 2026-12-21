@@ -73,7 +73,7 @@ var
 
 implementation
 
-uses tlgUnit,MainUnit2, MainUnit, dbvmLoadManual;
+uses tlgUnit,MainUnit2, MainUnit, dbvmLoadManual, ragelogo;
 
 
 resourcestring
@@ -137,6 +137,12 @@ begin
     label10.AnchorSideTop.Control:=panel4;
 
   UpdateDBVMStatus;
+
+  image1.Stretch:=false;
+  image1.Picture.Bitmap.SetSize(256,256);
+  DrawRageLogo(image1.Picture.Bitmap.Canvas,256);
+  image1.Proportional:=true;
+  image1.Stretch:=true;
 
   {$ifdef altname}
   rs := TResourceStream.Create(HInstance, 'IMAGES_ALT_CELOGO', RT_RCDATA);

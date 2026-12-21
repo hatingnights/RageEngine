@@ -14,7 +14,7 @@ implementation
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs,
   Clipbrd, Graphics, fpjson, jsonparser, fphttpclient,
-  ragetheme, mcpserver, mcpcore, frmStaticPE;
+  mcpserver, mcpcore, frmStaticPE, betterControls;
 
 type
   TMCPManagerForm = class(TForm)
@@ -102,8 +102,7 @@ begin
   BuildServerTab(Panels[0]);
   BuildActivityTab(Panels[1]);
   BuildWorkspaceTab(Panels[2]);
-  ApplyRageTheme(Self);
-  StatusLabel.Font.Color := RAGE_ACCENT;
+  StatusLabel.Font.Color := $00006EF8; // Rage accent #F86E00
   Refresher := TTimer.Create(Self);
   Refresher.Interval := 1000;
   Refresher.OnTimer := @RefreshAll;

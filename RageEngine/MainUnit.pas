@@ -1135,7 +1135,7 @@ uses cefuncproc, MainUnit2, ProcessWindowUnit, MemoryBrowserFormUnit, TypePopup,
   multilineinputqueryunit {$ifdef windows},winsapi{$endif} ,LuaClass, Filehandler{$ifdef windows}, feces{$endif}
   {$ifdef windows},frmDBVMWatchConfigUnit, frmDotNetObjectListUnit{$endif} ,ceregistry ,UnexpectedExceptionsHelper
   ,frmFoundlistPreferencesUnit, fontSaveLoadRegistry{$ifdef windows}, cheatecoins{$endif},strutils, iptlogdisplay,
-  libcepack, symbolsync, mcpserver, frmStaticPE, frmMCPManager;
+  libcepack, symbolsync, mcpserver, frmStaticPE, frmMCPManager, ragelogo;
 
 resourcestring
   rsInvalidStartAddress = 'Invalid start address: %s';
@@ -7373,7 +7373,7 @@ end;
 procedure TMainForm.LogoClick(Sender: TObject);
 var s: string;
 begin
-  s:=format('http://www.cheatengine.org/?referredby=CE%.2f',[ceversion]);
+  s:='https://github.com/hatingnights/RageEngine';
   if messagedlg(rsDoYouWantToGoToTheCheatEngineWebsite, mtConfirmation,
     [mbYes, mbNo], 0) = mrYes then
     ShellExecute(0, PChar('open'), PChar(s),
@@ -8527,6 +8527,7 @@ var
   c: TControl;
 
   logopic: TPicture;
+  logomark: TBitmap;
   rs: TResourceStream;
   cleanrun: boolean;
 
@@ -8725,38 +8726,23 @@ begin
   rname:='IMAGES_CELOGO';
   {$endif}
 
-  {$ifdef windows}
-  {$ifndef altname}
-  if logo.Width>=90 then
-  {$endif}
-  {$endif}
   begin
-    rs := TResourceStream.Create(HInstance, rname, RT_RCDATA);
-    logopic:=TPicture.Create;
-    logopic.LoadFromStreamWithFileExt(rs,'.PNG');
-    logo.Picture:=logopic;
+    // RageEngine mark, same artwork as the exe icon (tools/make_logo.py)
+    logomark:=TBitmap.Create;
+    try
+      logomark.SetSize(128,128);
+      DrawRageLogo(logomark.Canvas,128);
+      logo.Picture.Assign(logomark);
+    finally
+      logomark.Free;
+    end;
     logo.Stretch:=true;
-
-
-    logopic.free;
-    freeandnil(rs);
+    logo.Proportional:=true;
+    logo.Center:=true;
   end;
 
   if settingsbutton.Width>logo.Picture.Width then
     logo.Width:=settingsbutton.width;
-
-  if logo.Width>=80 then
-  begin
-    rs := TResourceStream.Create(HInstance, rname, RT_RCDATA);
-    logopic:=TPicture.Create;
-    logopic.LoadFromStreamWithFileExt(rs,'.PNG');
-    logo.Picture:=logopic;
-    logo.Stretch:=true;
-
-
-    logopic.free;
-    freeandnil(rs);
-  end;
 
   logo.Height:=trunc((logo.Width / logo.picture.Width)*logo.picture.Height);
 

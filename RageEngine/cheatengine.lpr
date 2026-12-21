@@ -126,6 +126,7 @@ uses
   GDBServerDebuggerInterface;
 
 {$R cheatengine.res}
+{$R rageicon.res} // RageEngine icon (rageicon.rc, built with fpcres)
 {$IFDEF windows}
 //{$R manifest.res}  //lazarus now has this build in (but sucks as it explicitly turns of dpi aware)
 //{$R Sounds.rc}

@@ -12,6 +12,8 @@ public class W {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetMenuString(IntPtr m, uint i, StringBuilder s, int n, uint f);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   public delegate bool CB(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] static extern bool EnumWindows(CB cb, IntPtr l);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
@@ -48,6 +50,15 @@ try {
   $start = ($items.Keys | Where-Object { $_ -like 'Start MCP*' } | Select-Object -First 1)
   $copy = ($items.Keys | Where-Object { $_ -like 'Copy MCP Config*' } | Select-Object -First 1)
   if (-not $start -or -not $copy) { throw "menu items missing: $($items.Keys -join ', ')" }
+  Add-Type -AssemblyName System.Drawing
+  function Save-WindowShot([IntPtr]$hw, [string]$path) {
+    $rc = New-Object W+RECT; [void][W]::GetWindowRect($hw, [ref]$rc)
+    $bmp = New-Object System.Drawing.Bitmap ($rc.Right - $rc.Left), ($rc.Bottom - $rc.Top)
+    $g = [System.Drawing.Graphics]::FromImage($bmp); $hdc = $g.GetHdc()
+    [void][W]::PrintWindow($hw, $hdc, 2); $g.ReleaseHdc($hdc)
+    $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
+  }
+  Save-WindowShot $h (Join-Path $PSScriptRoot '..\docs\screenshots\main-window.png')
   [void][W]::PostMessage($h, 0x111, [IntPtr]$items[$start], [IntPtr]::Zero)
   Start-Sleep -Seconds 2
   [void][W]::PostMessage($h, 0x111, [IntPtr]$items[$copy], [IntPtr]::Zero)

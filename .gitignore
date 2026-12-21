@@ -9,3 +9,4 @@ RageEngine/backup/
 *.or
 *.res
 *.bak
+RageEngine/*.lps

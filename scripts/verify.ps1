@@ -7,7 +7,7 @@ $out = Join-Path $env:TEMP 'rageengine-verify'
 New-Item -ItemType Directory -Force $out | Out-Null
 $failed = @()
 if ($Build) {
-  & 'C:\lazarus\lazbuild.exe' --lazarusdir=C:\lazarus --bm='Release 64-Bit' "$root\RageEngine\cheatengine.lpi"
+  & 'C:\lazarus\lazbuild.exe' --lazarusdir=C:\lazarus --bm='Release 64-Bit' "$root\RageEngine\RageEngine.lpi"
   if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 }
 foreach ($t in 'core_test', 'pe_test') {
