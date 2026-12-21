@@ -1,0 +1,11 @@
+RageEngine/lib/
+RageEngine/bin/*.exe
+RageEngine/bin/*.dbg
+RageEngine/backup/
+*.o
+*.ppu
+*.rsj
+*.compiled
+*.or
+*.res
+*.bak
