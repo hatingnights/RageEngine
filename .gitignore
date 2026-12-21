@@ -10,3 +10,4 @@ RageEngine/backup/
 *.res
 *.bak
 RageEngine/*.lps
+dist/
