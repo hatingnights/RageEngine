@@ -11,3 +11,10 @@ RageEngine/backup/
 *.bak
 RageEngine/*.lps
 dist/
+
+# resources required by {$R ...} directives
+!RageEngine/Images.res
+!RageEngine/designerimages.res
+!RageEngine/sounds.res
+!RageEngine/manifest.res
+!RageEngine/rageicon.res
