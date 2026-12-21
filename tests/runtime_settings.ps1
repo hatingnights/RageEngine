@@ -28,6 +28,10 @@ $fake = Join-Path $env:TEMP 'rage-appdata-test'
 Remove-Item -Recurse -Force $fake -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$fake\RageEngine" | Out-Null
 $fails = 0
+function Wait-Until([scriptblock]$cond, [int]$seconds = 10) {
+  for ($i = 0; $i -lt $seconds * 4; $i++) { if (& $cond) { return $true }; Start-Sleep -Milliseconds 250 }
+  return $false
+}
 function Check($name, $cond) { if ($cond) { Write-Host "ok   $name" } else { Write-Host "FAIL $name"; $script:fails++ } }
 
 function Run-App([string]$json, [scriptblock]$body) {
@@ -64,6 +68,7 @@ function Copy-Token([IntPtr]$h) {
 # 1) valid file: autostart on port 19555, dashboard off, status bar off
 Run-App '{"format":"rageengine-settings","schema_version":2,"values":{"mcp.port":19555,"mcp.autostart":true,"general.show_dashboard":false}}' {
   param($p, $h)
+  Start-Sleep -Seconds 2
   Check 'dashboard suppressed by setting' (-not [S]::HasVisible([uint32]$p.Id, 'RageEngine | Dashboard'))
   $srv = Copy-Token $h
   Check 'autostart used the configured port' ($srv.url -eq 'http://127.0.0.1:19555/mcp')
@@ -84,7 +89,7 @@ Run-App '{"schema_version":1,"mcp":{"port":19556,"autostart":true},"show_dashboa
 Run-App '{"values": {' {
   param($p, $h)
   Check 'corrupt file: app alive' (-not $p.HasExited)
-  Check 'corrupt file: defaults (dashboard shown)' ([S]::HasVisible([uint32]$p.Id, 'RageEngine | Dashboard'))
+  Check 'corrupt file: defaults (dashboard shown)' (Wait-Until { [S]::HasVisible([uint32]$p.Id, 'RageEngine | Dashboard') })
 }
 # 4) default confirm_grants=true: the Manager asks before granting; No keeps it off, Yes grants
 Add-Type -AssemblyName UIAutomationClient
@@ -128,7 +133,7 @@ Run-App '{"values":{"mcp.autostart":true,"general.show_dashboard":false}}' {
   Start-Sleep -Seconds 1
   Check 'second prompt shown' (Click-Named 'Yes')
   Start-Sleep -Seconds 1
-  Check 'answering Yes grants it' ((Tools) -contains 'inspect_buffer')
+  Check 'answering Yes grants it' (Wait-Until { (Tools) -contains 'inspect_buffer' })
 }
 Write-Host $(if ($fails) { 'FAILED' } else { 'ALL PASS' })
 exit $fails
