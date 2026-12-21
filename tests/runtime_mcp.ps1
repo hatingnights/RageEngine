@@ -17,6 +17,14 @@ public class W {
   public delegate bool CB(IntPtr h, IntPtr l);
   [DllImport("user32.dll")] static extern bool EnumWindows(CB cb, IntPtr l);
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  public static IntPtr FindVisibleByTitle(uint pid, string title) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, l) => { uint x; GetWindowThreadProcessId(h, out x); if (x != pid || !IsWindowVisible(h)) return true;
+      var t = new StringBuilder(200); GetWindowText(h, t, 200); if (t.ToString() == title) { found = h; return false; } return true; }, IntPtr.Zero);
+    return found;
+  }
   public static IntPtr FindMenuWindow(uint pid) {
     IntPtr found = IntPtr.Zero;
     EnumWindows((h, l) => { uint x; GetWindowThreadProcessId(h, out x); if (x == pid && GetMenu(h) != IntPtr.Zero) { found = h; return false; } return true; }, IntPtr.Zero);
@@ -26,7 +34,14 @@ public class W {
 '@
 Add-Type -AssemblyName System.Windows.Forms
 $exePath = (Resolve-Path $Exe).Path
+# Isolated APPDATA: tests never read or write the user's real settings; grant prompts are off so UI clicks do not block.
+$fakeData = Join-Path $env:TEMP 'rage-appdata-runtime'
+Remove-Item -Recurse -Force $fakeData -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force "$fakeData\RageEngine" | Out-Null
+Set-Content "$fakeData\RageEngine\settings.json" '{"format":"rageengine-settings","schema_version":2,"values":{"security.confirm_grants":false}}'
+$oldAppData = $env:APPDATA; $env:APPDATA = $fakeData
 $p = Start-Process -FilePath $exePath -WorkingDirectory (Split-Path $exePath) -PassThru
+$env:APPDATA = $oldAppData
 try {
   $h = [IntPtr]::Zero
   for ($i = 0; $i -lt 60 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh(); $h = $p.MainWindowHandle }
@@ -113,6 +128,39 @@ try {
   Write-Host "boxes toggled: $($boxes.Count)"
   & python -I "$PSScriptRoot\runtime_mcp_perm_check.py"
   if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
+
+  # Phase 3: dashboard (opened at startup by the default setting) and the settings dialog.
+  function Find-Win([string]$title) {
+    $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $title
+    for ($i = 0; $i -lt 20; $i++) { $w = $root.FindFirst('Children', $c); if ($w) { return $w }; Start-Sleep -Milliseconds 400 }
+    return $null
+  }
+  $dash = Find-Win 'RageEngine | Dashboard'
+  if (-not $dash) { Write-Host 'FAIL dashboard window not found'; $code = 1 }
+  else {
+    Save-WindowShot ([IntPtr]$dash.Current.NativeWindowHandle) (Join-Path $PSScriptRoot '..\docs\screenshots\dashboard.png')
+    Write-Host 'ok   dashboard window present'
+  }
+  $setItem = ($items.Keys | Where-Object { $_ -like 'Open RageEngine settings*' } | Select-Object -First 1)
+  $miBar = [W]::GetMenu($h)
+  for ($i = 0; $i -lt [W]::GetMenuItemCount($miBar); $i++) {
+    $sb = New-Object System.Text.StringBuilder 128; [void][W]::GetMenuString($miBar, $i, $sb, 128, 0x400)
+    if ($sb.ToString() -eq 'RageEngine') {
+      $sub = [W]::GetSubMenu($miBar, $i)
+      for ($j = 0; $j -lt [W]::GetMenuItemCount($sub); $j++) {
+        $s2 = New-Object System.Text.StringBuilder 128; [void][W]::GetMenuString($sub, $j, $s2, 128, 0x400)
+        if ($s2.ToString() -like 'RageEngine settings*') { [void][W]::PostMessage($h, 0x111, [IntPtr][W]::GetMenuItemID($sub, $j), [IntPtr]::Zero) }
+      }
+    }
+  }
+  $st = [IntPtr]::Zero
+  for ($i = 0; $i -lt 20 -and $st -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 400; $st = [W]::FindVisibleByTitle([uint32]$p.Id, 'RageEngine settings') }
+  if ($st -eq [IntPtr]::Zero) { Write-Host 'FAIL settings window not found'; $code = 1 }
+  else {
+    Save-WindowShot $st (Join-Path $PSScriptRoot '..\docs\screenshots\settings.png')
+    Write-Host 'ok   settings window present'
+    [void][W]::PostMessage($st, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+  }
 } finally {
   if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force }
 }

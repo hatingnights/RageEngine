@@ -1,0 +1,59 @@
+name: CI
+
+# Builds and tests only. This workflow never creates or uploads a release.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit-tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gcarreno/setup-lazarus@v3
+        with:
+          lazarus-version: stable
+          with-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: FPC unit tests
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'fpc-out'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          foreach ($t in 'core_test', 'settings_test') {
+            fpc -Mobjfpc -Sh "-FuRageEngine" "-FE$out" "-FU$out" "tests/$t.pas"
+            if ($LASTEXITCODE -ne 0) { throw "compile failed: $t" }
+            & "$out\$t.exe"
+            if ($LASTEXITCODE -ne 0) { throw "test failed: $t" }
+          }
+          fpc -Mobjfpc -Sh "-FuRageEngine" "-FE$out" "-FU$out" tests/pe_test.pas
+          [IO.File]::WriteAllBytes("$out\short.bin", [byte[]](1,2,3))
+          & "$out\pe_test.exe" "$env:SystemRoot\System32\notepad.exe" valid
+          if ($LASTEXITCODE -ne 0) { throw 'pe_test valid' }
+          & "$out\pe_test.exe" "$out\short.bin" invalid
+          if ($LASTEXITCODE -ne 0) { throw 'pe_test invalid' }
+      - name: Bridge tests
+        run: python -I tests/test_bridge.py
+
+  build:
+    runs-on: windows-latest
+    needs: unit-tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gcarreno/setup-lazarus@v3
+        with:
+          lazarus-version: stable
+          with-cache: true
+      - name: Build Release x64
+        shell: pwsh
+        run: lazbuild -B --bm="Release 64-Bit" RageEngine/RageEngine.lpi
+      - name: Hash
+        shell: pwsh
+        run: Get-FileHash RageEngine/bin/RageEngine-x86_64.exe -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RageEngine-x86_64-release
+          path: RageEngine/bin/RageEngine-x86_64.exe

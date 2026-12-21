@@ -1,0 +1,25 @@
+# Settings
+
+Stored at `%APPDATA%\RageEngine\settings.json`, written atomically (temp file, then replace). Open them from **RageEngine > RageEngine settings...** or the dashboard. Only settings that change real behaviour exist.
+
+| Key | Default | Range | Effect |
+|---|---|---|---|
+| `general.show_dashboard` | true | | Open the dashboard at startup |
+| `appearance.show_status_bar` | true | | Process/MCP status bar in the main window |
+| `mcp.port` | 18337 | 1024-65535 | Loopback port, used the next time the server starts |
+| `mcp.autostart` | false | | Start the MCP server at launch (always read-only) |
+| `security.confirm_grants` | true | | Ask before the Manager grants analyze or write_workspace |
+| `security.max_request_kib` | 1024 | 16-4096 | MCP requests larger than this get HTTP 413 |
+| `workspace.max_bookmarks` | 1000 | 10-5000 | In-memory bookmark limit |
+| `workspace.max_snapshots` | 64 | 1-256 | In-memory snapshot limit |
+| `performance.refresh_ms` | 1000 | 250-5000 | Refresh interval of dashboard, status bar, Manager |
+| `logging.audit_entries` | 1000 | 100-5000 | MCP audit log size |
+
+Invalid values are rejected in the dialog (red field, OK blocked). A corrupt file, an unknown key or an out-of-range value never prevents startup: defaults are used and the file is left untouched until you press OK.
+
+## Migration
+
+* v1 (`{"mcp":{"port":..,"autostart":..}}`) and v0 (flat `mcp_port`, `show_dashboard`, ...) files are mapped to the v2 keys on load.
+* A file from a newer schema is ignored, not overwritten silently.
+
+Permissions (`analyze`, `write_workspace`) are never persisted: every start is read-only.

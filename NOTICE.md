@@ -6,4 +6,4 @@ Kept on purpose, because they refer to the upstream project: the About dialog cr
 
 Removed because it only makes sense for upstream: the `versioncheck.lua` autorun script, which queried upstream's update server.
 
-This repository does not yet contain a copy of the GPL-2.0 license text at its root. Add the upstream `LICENSE` file before any public release.
+The full GPL-2.0 text is in `LICENSE`. Third-party code keeps its own license (for example `RageEngine/tcclib/COPYING`, Tiny C Compiler, LGPL 2.1).

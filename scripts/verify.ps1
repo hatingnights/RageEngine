@@ -10,7 +10,7 @@ if ($Build) {
   & 'C:\lazarus\lazbuild.exe' --lazarusdir=C:\lazarus --bm='Release 64-Bit' "$root\RageEngine\RageEngine.lpi"
   if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 }
-foreach ($t in 'core_test', 'pe_test') {
+foreach ($t in 'core_test', 'settings_test', 'pe_test') {
   & $fpc -Mobjfpc -Sh "-Fu$root\RageEngine" "-FE$out" "-FU$out" "$root\tests\$t.pas" | Out-Null
   if ($LASTEXITCODE -ne 0) { $failed += "$t (compile)"; continue }
   if ($t -eq 'pe_test') {
@@ -29,6 +29,8 @@ if ($LASTEXITCODE -ne 0) { $failed += 'bridge' }
 if (-not $SkipRuntime) {
   & "$PSScriptRoot\..\tests\runtime_mcp.ps1"
   if ($LASTEXITCODE -ne 0) { $failed += 'runtime' }
+  & "$PSScriptRoot\..\tests\runtime_settings.ps1"
+  if ($LASTEXITCODE -ne 0) { $failed += 'runtime-settings' }
 }
 $exe = "$root\RageEngine\bin\RageEngine-x86_64.exe"
 if (Test-Path $exe) { "SHA-256 $((Get-FileHash $exe -Algorithm SHA256).Hash)  $exe" }

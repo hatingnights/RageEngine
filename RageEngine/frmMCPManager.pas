@@ -14,7 +14,7 @@ implementation
 uses
   Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs,
   Clipbrd, Graphics, fpjson, jsonparser, fphttpclient,
-  mcpserver, mcpcore, frmStaticPE, betterControls;
+  mcpserver, mcpcore, frmStaticPE, ragesettings, betterControls;
 
 type
   TMCPManagerForm = class(TForm)
@@ -490,11 +490,26 @@ begin
 end;
 
 procedure TMCPManagerForm.DoPermissions(Sender: TObject);
+var
+  WantAnalyze, WantWrite, Widening: Boolean;
 begin
-  SetMCPAnalyze(AnalyzeCheck.Checked);
-  SetMCPWriteWorkspace(WriteCheck.Checked);
-  Core.Log('manager', 'permissions', 'ok', 'analyze=' + BoolToStr(AnalyzeCheck.Checked, True) +
-    ' write_workspace=' + BoolToStr(WriteCheck.Checked, True), 0);
+  // Capture the request first: the refresh timer keeps running while the prompt is open
+  // and would otherwise reset the checkboxes to the not-yet-granted state.
+  WantAnalyze := AnalyzeCheck.Checked;
+  WantWrite := WriteCheck.Checked;
+  Widening := (WantAnalyze and not Core.Allowed(mpAnalyze)) or
+              (WantWrite and not Core.Allowed(mpWriteWorkspace));
+  if Widening and AppSettings.GetBool('security.confirm_grants') then
+    if MessageDlg('Allow connected AI clients to use these capabilities?' + LineEnding +
+       'You can revoke them at any time.', mtConfirmation, [mbYes, mbNo], 0) <> mrYes then
+    begin
+      RefreshStatus; // put the checkboxes back to the real state
+      Exit;
+    end;
+  SetMCPAnalyze(WantAnalyze);
+  SetMCPWriteWorkspace(WantWrite);
+  Core.Log('manager', 'permissions', 'ok', 'analyze=' + BoolToStr(WantAnalyze, True) +
+    ' write_workspace=' + BoolToStr(WantWrite, True), 0);
 end;
 
 procedure TMCPManagerForm.DoRevoke(Sender: TObject);

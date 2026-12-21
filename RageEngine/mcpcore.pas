@@ -135,6 +135,10 @@ function ToolMetaAt(I: Integer): TMCPToolMeta;
 
 var
   Core: TMCPCore = nil;
+  // Runtime limits, set from the settings (defaults are the constants above).
+  LimitAudit: Integer = MAX_AUDIT_ENTRIES;
+  LimitBookmarks: Integer = MAX_BOOKMARKS;
+  LimitSnapshots: Integer = MAX_SNAPSHOTS;
 
 implementation
 
@@ -567,6 +571,7 @@ end;
 function TMCPCore.BeginCall(const Client, Tool: string): Int64;
 var
   E: TAuditEntry;
+  I, Drop: Integer;
 begin
   FLock.Enter;
   try
@@ -574,17 +579,14 @@ begin
     Result := FSeq;
     E.Seq := FSeq; E.Time := Now; E.Client := Client; E.Tool := Tool;
     E.Status := 'running'; E.DurationMs := 0; E.Summary := '';
-    if Length(FAudit) >= MAX_AUDIT_ENTRIES then
+    Drop := Length(FAudit) - LimitAudit + 1;
+    if Drop > 0 then
     begin
-      Move(FAudit[1], FAudit[0], (Length(FAudit) - 1) * SizeOf(TAuditEntry));
-      FillChar(FAudit[High(FAudit)], SizeOf(TAuditEntry), 0);
-      FAudit[High(FAudit)] := E;
-    end
-    else
-    begin
-      SetLength(FAudit, Length(FAudit) + 1);
-      FAudit[High(FAudit)] := E;
+      for I := 0 to Length(FAudit) - Drop - 1 do FAudit[I] := FAudit[I + Drop];
+      SetLength(FAudit, Length(FAudit) - Drop);
     end;
+    SetLength(FAudit, Length(FAudit) + 1);
+    FAudit[High(FAudit)] := E;
   finally
     FLock.Leave;
   end;
@@ -691,7 +693,7 @@ begin
   if Length(Note) > 512 then begin Err := 'Note too long'; Exit; end;
   FLock.Enter;
   try
-    if Length(FBookmarks) >= MAX_BOOKMARKS then begin Err := 'Bookmark limit reached'; Exit; end;
+    if Length(FBookmarks) >= LimitBookmarks then begin Err := 'Bookmark limit reached'; Exit; end;
     B.Id := FNextBookmark; Inc(FNextBookmark);
     B.Name := AName; B.Address := '0x' + IntToHex(A, 1); B.Note := Note;
     B.Source := Source; B.Provenance := Prov; B.Session := FSession; B.Created := Now;
@@ -756,7 +758,7 @@ begin
   if (Length(Data) = 0) or (Length(Data) > MAX_BUFFER_BYTES) then begin Err := 'Invalid size'; Exit; end;
   FLock.Enter;
   try
-    if Length(FSnaps) >= MAX_SNAPSHOTS then begin Err := 'Snapshot limit reached'; Exit; end;
+    if Length(FSnaps) >= LimitSnapshots then begin Err := 'Snapshot limit reached'; Exit; end;
     S.Id := FNextSnap; Inc(FNextSnap);
     S.Name := AName; S.Note := Note; S.Session := FSession; S.Created := Now;
     S.Data := Copy(Data, 0, Length(Data));

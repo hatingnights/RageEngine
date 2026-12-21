@@ -7,7 +7,7 @@ interface
 uses
   Windows, Classes, SysUtils, fphttpserver, fpjson, jsonparser,
   jwaWindows, ProcessHandlerUnit, NewKernelHandler, LuaHandler,
-  lauxlib, lua, syncobjs, mcpcore, peanalyzer;
+  lauxlib, lua, syncobjs, mcpcore, peanalyzer, rageversion;
 
 type
   TLocalHTTPServer = class(TFPHTTPServer)
@@ -47,6 +47,7 @@ type
 
 var
   MCPThread: TMCPServerThread = nil;
+  MCPMaxRequestBytes: Integer = 1024 * 1024;
 
 function StartMCPServer(APort: Word = 18337): Boolean;
 procedure StopMCPServer;
@@ -213,7 +214,7 @@ begin
   begin
     AResponse.Code := 200;
     AResponse.ContentType := 'application/json';
-    if Length(ARequest.Content) > 1024 * 1024 then
+    if Length(ARequest.Content) > MCPMaxRequestBytes then
     begin
       AResponse.Code := 413;
       AResponse.Content := '{"error":"Request too large"}';
@@ -393,7 +394,7 @@ begin
   if Name = 'get_engine_info' then
   begin
     Result.Add('name', 'RageEngine');
-    Result.Add('version', '2.0.0-dev');
+    Result.Add('version', RAGE_VERSION);
     Result.Add('api_version', MCP_API_VERSION);
     Result.Add('snapshot_format_version', SNAPSHOT_FORMAT_VERSION);
     Result.Add('compiler', 'FPC ' + {$I %FPCVERSION%});
@@ -429,7 +430,7 @@ begin
   else if Name = 'get_diagnostics' then
   begin
     Result.Add('permissions', PermsToJson(Core.GetPermissions));
-    Result.Add('max_request_bytes', 1024 * 1024);
+    Result.Add('max_request_bytes', MCPMaxRequestBytes);
     Result.Add('max_buffer_bytes', MAX_BUFFER_BYTES);
     Result.Add('audit_entries', Core.AuditCount);
     Result.Add('bookmarks', Core.BookmarkCount);
@@ -1049,7 +1050,7 @@ begin
       ResObj.Add('protocolVersion', ClientVer);
       ServerInfo := TJSONObject.Create;
       ServerInfo.Add('name', 'RageEngine-MCP');
-      ServerInfo.Add('version', '2.0.0-dev');
+      ServerInfo.Add('version', RAGE_VERSION);
       ResObj.Add('serverInfo', ServerInfo);
       Caps := TJSONObject.Create;
       Caps.Add('tools', TJSONObject.Create);

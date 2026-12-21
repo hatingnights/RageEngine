@@ -552,6 +552,9 @@ type
     miMCP: TMenuItem;
     miStaticPE: TMenuItem;
     miMCPManager: TMenuItem;
+    miRage, miRageDashboard, miRagePalette, miRageSettings, miRageInspector: TMenuItem;
+    RageStatus: TStatusBar;
+    RageTimer: TTimer;
     miMCPToggle: TMenuItem;
     miMCPCopyConfig: TMenuItem;
     miMCPStatus: TMenuItem;
@@ -1089,6 +1092,21 @@ type
     procedure OnMCPToggleClick(Sender: TObject);
     procedure OnStaticPEClick(Sender: TObject);
     procedure OnMCPManagerClick(Sender: TObject);
+    procedure OnRageDashboardClick(Sender: TObject);
+    procedure OnRagePaletteClick(Sender: TObject);
+    procedure OnRageSettingsClick(Sender: TObject);
+    procedure RageTick(Sender: TObject);
+    procedure RageStartup(Sender: TObject);
+    procedure RageSettingsApplied(Sender: TObject);
+    procedure SyncMCPMenu;
+    procedure PalPE;
+    procedure PalManager;
+    procedure PalToggleMCP;
+    procedure PalCopyConfig;
+    procedure PalDashboard;
+    procedure PalInspector;
+    procedure OnRageInspectorClick(Sender: TObject);
+    procedure PalSettings;
     procedure OnMCPCopyConfigClick(Sender: TObject);
 
     property foundcount: int64 read ffoundcount write setfoundcount;
@@ -1135,7 +1153,8 @@ uses cefuncproc, MainUnit2, ProcessWindowUnit, MemoryBrowserFormUnit, TypePopup,
   multilineinputqueryunit {$ifdef windows},winsapi{$endif} ,LuaClass, Filehandler{$ifdef windows}, feces{$endif}
   {$ifdef windows},frmDBVMWatchConfigUnit, frmDotNetObjectListUnit{$endif} ,ceregistry ,UnexpectedExceptionsHelper
   ,frmFoundlistPreferencesUnit, fontSaveLoadRegistry{$ifdef windows}, cheatecoins{$endif},strutils, iptlogdisplay,
-  libcepack, symbolsync, mcpserver, frmStaticPE, frmMCPManager, ragelogo;
+  libcepack, symbolsync, mcpserver, frmStaticPE, frmMCPManager, ragelogo,
+  ragesettings, rageapply, rageversion, frmRageSettings, frmDashboard, frmPalette, frmDataInspector, mcpcore;
 
 resourcestring
   rsInvalidStartAddress = 'Invalid start address: %s';
@@ -5947,24 +5966,37 @@ begin
   ShowMCPManager;
 end;
 
-procedure TMainForm.OnMCPToggleClick(Sender: TObject);
+function RageProcessText: string;
+begin
+  if MainForm = nil then Exit('unknown');
+  Result := MainForm.ProcessLabel.Caption;
+end;
+
+procedure TMainForm.SyncMCPMenu;
+var
+  P: string;
 begin
   if IsMCPServerRunning then
   begin
-    StopMCPServer;
-    miMCPToggle.Caption := 'Start MCP Server (127.0.0.1:18337)';
-    miMCPStatus.Caption := 'Status: Stopped';
+    P := IntToStr(GetMCPPort);
+    miMCPToggle.Caption := 'Stop MCP Server (127.0.0.1:' + P + ')';
+    miMCPStatus.Caption := 'Status: Running on 127.0.0.1:' + P;
   end
   else
   begin
-    if StartMCPServer(18337) then
-    begin
-      miMCPToggle.Caption := 'Stop MCP Server (127.0.0.1:18337)';
-      miMCPStatus.Caption := 'Status: Running on 127.0.0.1:18337';
-    end
-    else
-      ShowMessage('Failed to start MCP Server on port 18337.');
+    P := IntToStr(AppSettings.GetInt('mcp.port'));
+    miMCPToggle.Caption := 'Start MCP Server (127.0.0.1:' + P + ')';
+    miMCPStatus.Caption := 'Status: Stopped';
   end;
+end;
+
+procedure TMainForm.OnMCPToggleClick(Sender: TObject);
+begin
+  if IsMCPServerRunning then
+    StopMCPServer
+  else if not StartMCPServer(Word(AppSettings.GetInt('mcp.port'))) then
+    ShowMessage('Failed to start MCP Server on port ' + IntToStr(AppSettings.GetInt('mcp.port')) + '.');
+  SyncMCPMenu;
 end;
 
 procedure TMainForm.OnMCPCopyConfigClick(Sender: TObject);
@@ -5974,8 +6006,69 @@ begin
     ShowMessage('Start the MCP server to obtain its current token.');
     Exit;
   end;
-  Clipboard.AsText := GetMCPConfigJson(18337);
-  ShowMessage('MCP JSON config copied to clipboard!');
+  Clipboard.AsText := GetMCPConfigJson(GetMCPPort);
+  ShowMessage('MCP JSON config copied to clipboard! It contains the access token; do not share it.');
+end;
+
+procedure TMainForm.OnRageDashboardClick(Sender: TObject);
+begin
+  ShowDashboard;
+end;
+
+procedure TMainForm.OnRagePaletteClick(Sender: TObject);
+begin
+  ShowPalette;
+end;
+
+procedure TMainForm.OnRageSettingsClick(Sender: TObject);
+begin
+  ShowRageSettings;
+end;
+
+procedure TMainForm.PalInspector; begin ShowDataInspector; end;
+procedure TMainForm.OnRageInspectorClick(Sender: TObject); begin ShowDataInspector; end;
+procedure TMainForm.PalPE; begin OnStaticPEClick(nil); end;
+procedure TMainForm.PalManager; begin OnMCPManagerClick(nil); end;
+procedure TMainForm.PalToggleMCP; begin OnMCPToggleClick(nil); end;
+procedure TMainForm.PalCopyConfig; begin OnMCPCopyConfigClick(nil); end;
+procedure TMainForm.PalDashboard; begin ShowDashboard; end;
+procedure TMainForm.PalSettings; begin ShowRageSettings; end;
+
+procedure TMainForm.RageTick(Sender: TObject);
+var
+  S: string;
+begin
+  SyncMCPMenu;
+  if RageStatus.Visible then
+  begin
+    RageStatus.Panels[0].Text := ' ' + ProcessLabel.Caption;
+    if IsMCPServerRunning then
+    begin
+      S := 'MCP: 127.0.0.1:' + IntToStr(GetMCPPort);
+      if Core.Allowed(mpWriteWorkspace) then S := S + ' | write'
+      else if Core.Allowed(mpAnalyze) then S := S + ' | analyze'
+      else S := S + ' | read-only';
+      S := S + ' | ' + IntToStr(Core.AuditCount) + ' calls';
+    end
+    else
+      S := 'MCP: stopped';
+    RageStatus.Panels[1].Text := S;
+    RageStatus.Panels[2].Text := 'RageEngine ' + RAGE_VERSION;
+  end;
+end;
+
+procedure TMainForm.RageStartup(Sender: TObject);
+begin
+  TTimer(Sender).Enabled := False;
+  if AppSettings.GetBool('mcp.autostart') and not IsMCPServerRunning then OnMCPToggleClick(nil);
+  if AppSettings.GetBool('general.show_dashboard') then ShowDashboard;
+end;
+
+procedure TMainForm.RageSettingsApplied(Sender: TObject);
+begin
+  RageStatus.Visible := AppSettings.GetBool('appearance.show_status_bar');
+  RageTimer.Interval := Integer(AppSettings.GetInt('performance.refresh_ms'));
+  RageTick(nil);
 end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
@@ -6035,6 +6128,58 @@ begin
   miStaticPE.Caption := 'PE Analyzer';
   miStaticPE.OnClick := @OnStaticPEClick;
   MainMenu1.Items.Insert(MainMenu1.Items.Count - 1, miStaticPE);
+
+  ApplyRageSettings;
+  miRage := TMenuItem.Create(MainMenu1);
+  miRage.Caption := 'RageEngine';
+  miRageDashboard := TMenuItem.Create(miRage);
+  miRageDashboard.Caption := 'Dashboard';
+  miRageDashboard.OnClick := @OnRageDashboardClick;
+  miRagePalette := TMenuItem.Create(miRage);
+  miRagePalette.Caption := 'Command palette';
+  miRagePalette.ShortCut := ShortCut(Ord('K'), [ssCtrl]);
+  miRagePalette.OnClick := @OnRagePaletteClick;
+  miRageSettings := TMenuItem.Create(miRage);
+  miRageSettings.Caption := 'RageEngine settings...';
+  miRageSettings.OnClick := @OnRageSettingsClick;
+  miRage.Add(miRageDashboard);
+  miRageInspector := TMenuItem.Create(miRage);
+  miRageInspector.Caption := 'Data Inspector';
+  miRageInspector.OnClick := @OnRageInspectorClick;
+  miRage.Add(miRageInspector);
+  miRage.Add(miRagePalette);
+  miRage.Add(miRageSettings);
+  MainMenu1.Items.Insert(MainMenu1.Items.Count - 1, miRage);
+
+  RageStatus := TStatusBar.Create(Self);
+  RageStatus.Parent := Self;
+  RageStatus.Align := alBottom;
+  RageStatus.SimplePanel := False;
+  RageStatus.Panels.Add.Width := 320;
+  RageStatus.Panels.Add.Width := 300;
+  RageStatus.Panels.Add.Width := 320;
+  RageStatus.Visible := AppSettings.GetBool('appearance.show_status_bar');
+
+  RegisterPaletteCommand('Open dashboard', @PalDashboard);
+  RegisterPaletteCommand('Open RageEngine settings', @PalSettings);
+  RegisterPaletteCommand('Open MCP Manager', @PalManager);
+  RegisterPaletteCommand('Start or stop MCP server', @PalToggleMCP);
+  RegisterPaletteCommand('Copy MCP config to clipboard', @PalCopyConfig);
+  RegisterPaletteCommand('Open PE Analyzer', @PalPE);
+  RegisterPaletteCommand('Open Data Inspector', @PalInspector);
+  DashboardProcessText := @RageProcessText;
+  DashboardOpenPalette := @OnRagePaletteClick;
+  OnRageSettingsApplied := @RageSettingsApplied;
+
+  RageTimer := TTimer.Create(Self);
+  RageTimer.Interval := Integer(AppSettings.GetInt('performance.refresh_ms'));
+  RageTimer.OnTimer := @RageTick;
+  with TTimer.Create(Self) do
+  begin
+    Interval := 900;
+    OnTimer := @RageStartup;
+  end;
+  SyncMCPMenu;
 
 
 

@@ -68,3 +68,17 @@
 * Incremental lazbuild produced random internal compiler errors in unrelated units once; `lazbuild -B` fixed it.
 * The exe must be launched with `bin` as working directory, otherwise `main.lua` cannot find `defines.lua` and shows a modal error.
 * An earlier screenshot attempt (`CopyFromScreen`) captured an unrelated window; it was deleted and replaced by `PrintWindow`.
+
+## Checkpoint 3 — settings, dashboard, status bar, palette, CI, license (2026-12-21)
+
+### Done and verified
+* `LICENSE` (GPL-2.0). Debug and Release x64 build via `scripts/build.ps1`; Debug exe passed the live MCP suite.
+* Settings model: 26 unit checks; live-exe checks for autostart, custom port, dashboard suppression, v1 migration, corrupt-file fallback and the grant confirmation prompt (No keeps off, Yes grants). A real bug was found by that test (refresh timer reset the checkbox while the prompt was open) and fixed.
+* Dashboard, status bar, command palette (Ctrl+K), Data Inspector, RageEngine menu. Screenshots in `docs/screenshots/`.
+* `.github/workflows/ci.yml`: unit tests + Release build, never publishes.
+
+### Still not done
+* Categories Memory Analysis, Debugging and Advanced do not exist: no setting would change behaviour there, so none were invented.
+* Data Inspector has no structure tree, annotations or definition diff; it decodes a hex buffer with explicit endianness.
+* Dashboard has no "recent processes/workspaces" lists (no data source exists for them).
+* No High-DPI audit, no benchmarks, no signed binary, MCP process tools still disabled, client config formats untested against every client.
