@@ -433,14 +433,14 @@ implementation
 
 {$ifdef windows}
 uses vmxfunctions, DBK64SecondaryLoader, NewKernelHandler, frmDriverLoadedUnit,
-  CEFuncProc, Parsers, mainunit2, libcepack;
+  CEFuncProc, Parsers, mainunit2, libcepack, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
 
   rsInvalidMsrAddress = 'Invalid MSR address:';
   rsMsrsAreUnavailable = 'msrs are unavailable';
   rsCouldNotLaunchDbvm = 'Could not launch DBVM: The Intel-VT feature has been disabled in your BIOS';
-  rsYouAreMissingTheDriver = 'You are missing the driver. Try reinstalling '+strCheatEngine+', and try to disable your anti-virus before doing so.';
+  rsYouAreMissingTheDriver = 'Component not included: '+strCheatEngine+' does not ship the kernel driver (dbk32.sys / dbk64.sys), so kernel mode features are unavailable.';
   rsDriverError = 'Driver error';
   rsFailureToConfigureTheDriver = 'Failure to configure the driver';
   rsFailureToConfigureTheUltimapDriver = 'Failure to configure the ultimap driver';

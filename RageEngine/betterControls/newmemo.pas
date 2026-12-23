@@ -20,7 +20,7 @@ type
 
 implementation
 
-uses graphics, Menus, Win32WSMenus, betterControls;
+uses graphics, Menus, Win32WSMenus, betterControls, ragetheme, ragenc;
 
 procedure TNewMemo.ChildHandlesCreated;
 begin
@@ -34,7 +34,9 @@ begin
     if ShouldAppsUseDarkMode() then
     begin
      // font.color:=colorset.FontColor;
-      Color:=colorset.TextBackground;
+      Color:=rtBgInput;
+      if ReadOnly then RageFlatFrame(handle, rfList)
+      else RageFlatFrame(handle, rfField);
     end;
 
   end;

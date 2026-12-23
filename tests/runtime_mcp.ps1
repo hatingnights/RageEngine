@@ -1,167 +1,251 @@
-# Drives the real RageEngine exe: starts the MCP server through its menu (Win32 messages),
-# reads the token via the Copy Config menu item, then runs the protocol checks in runtime_mcp_check.py.
-param([string]$Exe = "$PSScriptRoot\..\RageEngine\bin\RageEngine-x86_64.exe")
+# Drives the real RageEngine exe: MCP server through its menu (Win32 messages), protocol checks, the
+# access dialog and every tool group against a test process (runtime_mcp_flows.py), the Manager,
+# dashboard and settings windows, restart, start/stop cycles, a busy port and closing the application
+# while a client is talking to it. The app gets throw-away APPDATA, LOCALAPPDATA and tables folders.
+# Screenshots go to %TEMP%\rageengine-shots unless -UpdateScreenshots is given.
+param([string]$Exe = "$PSScriptRoot\..\RageEngine\bin\RageEngine-x86_64.exe",
+      [switch]$UpdateScreenshots, [int]$Cycles = 10, [int]$CloseRuns = 10)
 $ErrorActionPreference = 'Stop'
-Add-Type @'
-using System; using System.Text; using System.Runtime.InteropServices;
-public class W {
-  [DllImport("user32.dll")] public static extern IntPtr GetMenu(IntPtr h);
-  [DllImport("user32.dll")] public static extern int GetMenuItemCount(IntPtr m);
-  [DllImport("user32.dll")] public static extern IntPtr GetSubMenu(IntPtr m, int i);
-  [DllImport("user32.dll")] public static extern uint GetMenuItemID(IntPtr m, int i);
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetMenuString(IntPtr m, uint i, StringBuilder s, int n, uint f);
-  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
-  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
-  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
-  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-  public delegate bool CB(IntPtr h, IntPtr l);
-  [DllImport("user32.dll")] static extern bool EnumWindows(CB cb, IntPtr l);
-  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-  public static IntPtr FindVisibleByTitle(uint pid, string title) {
-    IntPtr found = IntPtr.Zero;
-    EnumWindows((h, l) => { uint x; GetWindowThreadProcessId(h, out x); if (x != pid || !IsWindowVisible(h)) return true;
-      var t = new StringBuilder(200); GetWindowText(h, t, 200); if (t.ToString() == title) { found = h; return false; } return true; }, IntPtr.Zero);
-    return found;
-  }
-  public static IntPtr FindMenuWindow(uint pid) {
-    IntPtr found = IntPtr.Zero;
-    EnumWindows((h, l) => { uint x; GetWindowThreadProcessId(h, out x); if (x == pid && GetMenu(h) != IntPtr.Zero) { found = h; return false; } return true; }, IntPtr.Zero);
-    return found;
-  }
-}
-'@
-Add-Type -AssemblyName System.Windows.Forms
+. "$PSScriptRoot\runtime_common.ps1"
 $exePath = (Resolve-Path $Exe).Path
-# Isolated APPDATA: tests never read or write the user's real settings; grant prompts are off so UI clicks do not block.
-$fakeData = Join-Path $env:TEMP 'rage-appdata-runtime'
-Remove-Item -Recurse -Force $fakeData -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force "$fakeData\RageEngine" | Out-Null
-Set-Content "$fakeData\RageEngine\settings.json" '{"format":"rageengine-settings","schema_version":2,"values":{"security.confirm_grants":false}}'
-$oldAppData = $env:APPDATA; $env:APPDATA = $fakeData
-$p = Start-Process -FilePath $exePath -WorkingDirectory (Split-Path $exePath) -PassThru
-$env:APPDATA = $oldAppData
-try {
-  $h = [IntPtr]::Zero
-  for ($i = 0; $i -lt 60 -and $h -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 500; $p.Refresh(); $h = $p.MainWindowHandle }
-  if ($h -eq [IntPtr]::Zero) { throw 'main window not found' }
-  for ($i = 0; $i -lt 40; $i++) { $m = [W]::FindMenuWindow([uint32]$p.Id); if ($m -ne [IntPtr]::Zero) { $h = $m; break }; Start-Sleep -Milliseconds 500 }
-  Start-Sleep -Seconds 1
-  $menu = [W]::GetMenu($h)
-  $items = @{}
-  for ($i = 0; $i -lt [W]::GetMenuItemCount($menu); $i++) {
-    $sb = New-Object System.Text.StringBuilder 128
-    [void][W]::GetMenuString($menu, $i, $sb, 128, 0x400)
-    if ($sb.ToString() -match 'MCP') {
-      $sub = [W]::GetSubMenu($menu, $i)
-      for ($j = 0; $j -lt [W]::GetMenuItemCount($sub); $j++) {
-        $s2 = New-Object System.Text.StringBuilder 128
-        [void][W]::GetMenuString($sub, $j, $s2, 128, 0x400)
-        $items[$s2.ToString()] = [W]::GetMenuItemID($sub, $j)
-      }
-    }
-  }
-  $start = ($items.Keys | Where-Object { $_ -like 'Start MCP*' } | Select-Object -First 1)
-  $copy = ($items.Keys | Where-Object { $_ -like 'Copy MCP Config*' } | Select-Object -First 1)
-  if (-not $start -or -not $copy) { throw "menu items missing: $($items.Keys -join ', ')" }
-  Add-Type -AssemblyName System.Drawing
-  function Save-WindowShot([IntPtr]$hw, [string]$path) {
-    $rc = New-Object W+RECT; [void][W]::GetWindowRect($hw, [ref]$rc)
-    $bmp = New-Object System.Drawing.Bitmap ($rc.Right - $rc.Left), ($rc.Bottom - $rc.Top)
-    $g = [System.Drawing.Graphics]::FromImage($bmp); $hdc = $g.GetHdc()
-    [void][W]::PrintWindow($hw, $hdc, 2); $g.ReleaseHdc($hdc)
-    $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
-  }
-  Save-WindowShot $h (Join-Path $PSScriptRoot '..\docs\screenshots\main-window.png')
-  [void][W]::PostMessage($h, 0x111, [IntPtr]$items[$start], [IntPtr]::Zero)
-  Start-Sleep -Seconds 2
-  [void][W]::PostMessage($h, 0x111, [IntPtr]$items[$copy], [IntPtr]::Zero)
-  Start-Sleep -Seconds 2
-  $cfg = [System.Windows.Forms.Clipboard]::GetText()
-  $tok = ($cfg | ConvertFrom-Json).mcpServers.'rage-engine'.headers.Authorization -replace '^Bearer ', ''
-  $env:RAGE_TEST_TOKEN = $tok
-  & python -I "$PSScriptRoot\runtime_mcp_check.py"
-  $code = $LASTEXITCODE
+$temp = Join-Path $env:TEMP 'rageengine-shots'
+$docs = if ($UpdateScreenshots) { Join-Path $PSScriptRoot '..\docs\screenshots' } else { $temp }
+$manager = 'RageEngine | MCP Manager'
+$dashboard = 'RageEngine | Dashboard'
+$analyzeBox = 'analyze: allow static PE analysis of files on disk, buffer inspection, snapshot diff'
+$writeBox = 'write_workspace: allow bookmarks and snapshots to be created by clients'
 
-  # Phase 2: open the MCP Manager, grant permissions through its checkboxes (UI Automation), re-check.
-  Add-Type -AssemblyName UIAutomationClient
-  Add-Type -AssemblyName System.Drawing
-  Add-Type -AssemblyName UIAutomationClient
-  $rootEl = [System.Windows.Automation.AutomationElement]::RootElement
-  foreach ($w in $rootEl.FindAll('Children', [System.Windows.Automation.Condition]::TrueCondition)) {
-    if ($w.Current.ProcessId -eq $p.Id -and $w.Current.ClassName -eq '#32770') {
-      [void][W]::PostMessage([IntPtr]$w.Current.NativeWindowHandle, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)  # close the 'config copied' box
-    }
-  }
-  Start-Sleep -Seconds 1
-  $mgr = ($items.Keys | Where-Object { $_ -like 'MCP Manager*' } | Select-Object -First 1)
-  [void][W]::PostMessage($h, 0x111, [IntPtr]$items[$mgr], [IntPtr]::Zero)
-  $root = [System.Windows.Automation.AutomationElement]::RootElement
-  $nameCond = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), 'RageEngine | MCP Manager'
-  $win = $null
-  for ($i = 0; $i -lt 40 -and -not $win; $i++) { Start-Sleep -Milliseconds 500; $win = $root.FindFirst('Children', $nameCond) }
-  if (-not $win) { throw 'MCP Manager window not found' }
-  $all = $win.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition)
-  $boxes = @()
-  foreach ($e in $all) { if ($e.Current.Name -like 'analyze:*' -or $e.Current.Name -like 'write_workspace:*') { $boxes += $e } }
-  if ($boxes.Count -ne 2) {
-    foreach ($e in $all) { Write-Host ("UIA {0} '{1}'" -f $e.Current.ControlType.ProgrammaticName, $e.Current.Name) }
-    throw "permission checkboxes not found ($($boxes.Count))"
-  }
-  foreach ($b in $boxes) {
-    $bh = [IntPtr]$b.Current.NativeWindowHandle
-    if ($bh -eq [IntPtr]::Zero) { throw "no native handle for '$($b.Current.Name)'" }
-    [void][W]::PostMessage($bh, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)  # BM_CLICK
-  }
-  Start-Sleep -Milliseconds 800
-  # PrintWindow renders only the target window, never other windows on screen.
-  $hw = [IntPtr]$win.Current.NativeWindowHandle
-  $r = $win.Current.BoundingRectangle
-  $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
-  $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $hdc = $g.GetHdc()
-  [void][W]::PrintWindow($hw, $hdc, 2)
-  $g.ReleaseHdc($hdc)
-  $shot = Join-Path $PSScriptRoot '..\docs\screenshots\mcp-manager-server.png'
-  $bmp.Save($shot, [System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose()
-  Write-Host "boxes toggled: $($boxes.Count)"
-  & python -I "$PSScriptRoot\runtime_mcp_perm_check.py"
-  if ($LASTEXITCODE -ne 0) { $code = $LASTEXITCODE }
-
-  # Phase 3: dashboard (opened at startup by the default setting) and the settings dialog.
-  function Find-Win([string]$title) {
-    $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $title
-    for ($i = 0; $i -lt 20; $i++) { $w = $root.FindFirst('Children', $c); if ($w) { return $w }; Start-Sleep -Milliseconds 400 }
-    return $null
-  }
-  $dash = Find-Win 'RageEngine | Dashboard'
-  if (-not $dash) { Write-Host 'FAIL dashboard window not found'; $code = 1 }
-  else {
-    Save-WindowShot ([IntPtr]$dash.Current.NativeWindowHandle) (Join-Path $PSScriptRoot '..\docs\screenshots\dashboard.png')
-    Write-Host 'ok   dashboard window present'
-  }
-  $setItem = ($items.Keys | Where-Object { $_ -like 'Open RageEngine settings*' } | Select-Object -First 1)
-  $miBar = [W]::GetMenu($h)
-  for ($i = 0; $i -lt [W]::GetMenuItemCount($miBar); $i++) {
-    $sb = New-Object System.Text.StringBuilder 128; [void][W]::GetMenuString($miBar, $i, $sb, 128, 0x400)
-    if ($sb.ToString() -eq 'RageEngine') {
-      $sub = [W]::GetSubMenu($miBar, $i)
-      for ($j = 0; $j -lt [W]::GetMenuItemCount($sub); $j++) {
-        $s2 = New-Object System.Text.StringBuilder 128; [void][W]::GetMenuString($sub, $j, $s2, 128, 0x400)
-        if ($s2.ToString() -like 'RageEngine settings*') { [void][W]::PostMessage($h, 0x111, [IntPtr][W]::GetMenuItemID($sub, $j), [IntPtr]::Zero) }
-      }
-    }
-  }
-  $st = [IntPtr]::Zero
-  for ($i = 0; $i -lt 20 -and $st -eq [IntPtr]::Zero; $i++) { Start-Sleep -Milliseconds 400; $st = [W]::FindVisibleByTitle([uint32]$p.Id, 'RageEngine settings') }
-  if ($st -eq [IntPtr]::Zero) { Write-Host 'FAIL settings window not found'; $code = 1 }
-  else {
-    Save-WindowShot $st (Join-Path $PSScriptRoot '..\docs\screenshots\settings.png')
-    Write-Host 'ok   settings window present'
-    [void][W]::PostMessage($st, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
-  }
-} finally {
-  if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+function Get-Workspace($server) { @((Get-Data $server 'get_status').access.workspace_levels) }
+function Get-Data($server, [string]$tool, $arguments = @{}) { (Invoke-Mcp $server 'tools/call' @{ name = $tool; arguments = $arguments }).result.structuredContent }
+function Test-Menu([IntPtr]$h, [string]$like) { [bool]((Get-MenuItems $h 'MCP').Keys | Where-Object { $_ -like $like }) }
+function Window([string]$title) { [RageWin]::ByTitle([uint32]$app.Process.Id, $title) }
+# the category tree is drawn by the LCL (UI Automation cannot see its nodes): drive it with the keyboard
+function Select-Page([int]$index) {
+  $tree = Get-Children (Window $manager) | Where-Object { $_.Class -eq 'Window' } | Sort-Object Width | Select-Object -First 1
+  if (-not $tree) { return $false }
+  [RageWin]::Press($tree.Handle, 0x24)                                   # Home
+  for ($n = 0; $n -lt $index; $n++) { [RageWin]::Press($tree.Handle, 0x28) }   # Down
+  Start-Sleep -Milliseconds 700
+  return $true
 }
-exit $code
+function Get-Lists { @(Get-Children (Window $manager) | Where-Object { $_.Class -eq 'SysListView32' } | Sort-Object Top) }
+
+Assert-RageIdle 18337
+# the program the AI client works on, with known contents
+$work = Join-Path $env:TEMP 'rageengine-mcp-live'
+Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force "$work\bin", "$work\tables" | Out-Null
+& 'C:\lazarus\fpc\3.2.2\bin\x86_64-win64\fpc.exe' -Mobjfpc -Sh -B "-FE$work\bin" "-FU$work\bin" "$PSScriptRoot\target\rage_target.pas" | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'rage_target does not compile' }
+$oldTables = $env:RAGEENGINE_TABLES_DIR; $oldToken = $env:RAGEENGINE_MCP_TOKEN
+$env:RAGEENGINE_TABLES_DIR = "$work\tables"; $env:RAGEENGINE_MCP_TOKEN = $null
+function SessionFile([string]$appData) { Join-Path $appData 'local\RageEngine\mcp-session.json' }
+$registry = Backup-RageRegistry
+$app = $null; $blocker = $null; $poller = $null; $idle = $null
+try {
+  # Isolated APPDATA: tests never read or write the user's settings; grant prompts are off so clicks do not block.
+  $data = New-TestAppData 'rage-appdata-runtime' '{"format":"rageengine-settings","schema_version":2,"values":{"security.confirm_grants":false,"general.show_dashboard":true}}'
+  $app = Start-Rage $exePath $data
+  $session = SessionFile $data
+  $h = $app.Window
+  Start-Sleep -Seconds 2
+  Check 'the dashboard opens at startup' (Wait-Until { (Window $dashboard) -ne [IntPtr]::Zero })
+  Save-WindowShot $h (Join-Path $docs 'main-window.png')
+
+  # ---- protocol, read-only ---------------------------------------------------------------------
+  Invoke-Menu $h 'MCP' 'Start MCP*'
+  Check 'server listens after the menu start' (Wait-Until { Test-PortListening 18337 })
+  $server = Get-McpConfig $app
+  Check 'session file written for the bridge' ((Wait-Until { Test-Path $session } 3) -and
+    ("Bearer $((Get-Content $session -Raw | ConvertFrom-Json).token)" -eq $server.headers.Authorization))
+  & python -I "$PSScriptRoot\runtime_mcp_check.py" $session
+  Check 'protocol checks' ($LASTEXITCODE -eq 0)
+
+  # ---- access dialog, every tool group, revocation ----------------------------------------------
+  & python -I "$PSScriptRoot\runtime_mcp_flows.py" $session $app.Process.Id "$work\bin\rage_target.exe" $work
+  Check 'access and tool flows' ($LASTEXITCODE -eq 0)
+  Check 'the application still answers' (-not $app.Process.HasExited -and [RageWin]::Responds($h, 3000))
+
+  # ---- permissions through the Manager checkboxes ----------------------------------------------
+  Invoke-Menu $h 'MCP' 'MCP Manager*'
+  Check 'Manager window opens' (Wait-Until { (Window $manager) -ne [IntPtr]::Zero })
+  Check 'analyze checkbox clicked' (Invoke-AppButton $app.Process.Id $analyzeBox)
+  Check 'write_workspace checkbox clicked' (Invoke-AppButton $app.Process.Id $writeBox)
+  Check 'grants applied' (Wait-Until { (Get-Workspace $server).Count -eq 2 })
+  Save-WindowShot (Window $manager) (Join-Path $docs 'mcp-manager-server.png')
+  & python -I "$PSScriptRoot\runtime_mcp_perm_check.py" $session
+  Check 'permission checks' ($LASTEXITCODE -eq 0)
+
+  Check 'access page' (Select-Page 3)
+  # @(): a single list comes back as one object, which Windows PowerShell 5.1 gives no Count
+  Check 'AI changes listed on it' (Wait-Until { $l = @(Get-Lists); $l.Count -eq 1 -and [RageWin]::ListCount($l[0].Handle) -gt 0 } 5)
+  Save-WindowShot (Window $manager) (Join-Path $temp 'mcp-manager-access.png')
+
+  # ---- dashboard and settings ------------------------------------------------------------------
+  Check 'dashboard window present' ((Window $dashboard) -ne [IntPtr]::Zero)
+  if ((Window $dashboard) -ne [IntPtr]::Zero) { Save-WindowShot (Window $dashboard) (Join-Path $docs 'dashboard.png') }
+  Invoke-Menu $h 'RageEngine' 'RageEngine settings*'
+  $seen = Wait-Until { (Window 'RageEngine settings') -ne [IntPtr]::Zero }
+  Check 'settings window present' $seen
+  if ($seen) {
+    Save-WindowShot (Window 'RageEngine settings') (Join-Path $docs 'settings.png')
+    [void][RageWin]::PostMessage((Window 'RageEngine settings'), 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+    Start-Sleep -Milliseconds 500
+  }
+
+  # ---- lists keep the selection while they refresh ---------------------------------------------
+  foreach ($n in 1..105) { $null = Get-Data $server 'add_bookmark' @{ name = "bulk$n"; address = ('0x{0:X}' -f (4096 + $n)) } }
+  Check 'workspace page' (Select-Page 2)
+  Check 'bookmark and snapshot lists shown' (Wait-Until { (Get-Lists).Count -eq 2 })
+  $total = (Get-Data $server 'list_bookmarks').total
+  Check 'the list shows every bookmark, not the first 100' ($total -gt 100 -and [RageWin]::ListCount((Get-Lists)[0].Handle) -eq $total) "($([RageWin]::ListCount((Get-Lists)[0].Handle)) of $total)"
+  Check 'the analysis export has them all' (@((Get-Data $server 'export_analysis').bookmarks.items).Count -eq $total)
+  $list = (Get-Lists)[-1].Handle        # snapshots are below the bookmarks
+  $count = [RageWin]::ListCount($list)
+  Check 'snapshots are listed' ($count -ge 2) "($count)"
+  [RageWin]::Press($list, 0x24); [RageWin]::Press($list, 0x28)   # Home, Down: the second row
+  Check 'second snapshot selected' (Wait-Until { [RageWin]::ListSelected($list) -eq 1 } 3)
+  # change both the log and the workspace while the row is selected
+  $null = Get-Data $server 'save_snapshot' @{ name = 'late'; hex = 'aabbcc' }
+  $null = Get-Data $server 'add_bookmark' @{ name = 'late'; address = '0x10' }
+  Start-Sleep -Seconds 5
+  Check 'new snapshot shown' ([RageWin]::ListCount($list) -eq $count + 1)
+  Check 'selection survives 5 s of refreshes' ([RageWin]::ListSelected($list) -eq 1) "($([RageWin]::ListSelected($list)))"
+  Check 'export button' (Invoke-AppButton $app.Process.Id 'Export snapshot')
+  $dialog = Wait-Until { [bool](([RageWin]::Windows([uint32]$app.Process.Id)) -match '\|#32770\|Export snapshot') } 8
+  Check 'the selected snapshot can be exported (save dialog)' $dialog (([RageWin]::Windows([uint32]$app.Process.Id)) -join '; ')
+  $null = Close-AppDialogs $app.Process.Id $h @($manager, $dashboard)
+  Start-Sleep -Milliseconds 800
+
+  # ---- restart: new token, read-only again, log and workspace kept ------------------------------
+  Check 'server page' (Select-Page 0)
+  $before = Get-Data $server 'export_analysis'
+  Check 'restart button' (Invoke-AppButton $app.Process.Id 'Restart (new token)')
+  Start-Sleep -Seconds 1
+  Check 'listening after restart' (Wait-Until { Test-PortListening 18337 })
+  $old = $server.headers.Authorization
+  $server = Get-McpConfig $app
+  Check 'restart issues a new token' ($server.headers.Authorization -ne $old)
+  Check 'restart is read-only' ((Get-Workspace $server).Count -eq 0) ((Get-Workspace $server) -join ',')
+  $after = Get-Data $server 'export_analysis'
+  Check 'bookmarks and snapshots survive the restart' (($after.bookmarks.total -eq $before.bookmarks.total) -and ($after.snapshots.snapshots.Count -eq $before.snapshots.snapshots.Count) -and $after.bookmarks.total -ge 2)
+  $history = (Get-Data $server 'get_tool_history' @{ limit = 100 }).items
+  Check 'audit log survives the restart' ([bool]($history | Where-Object { $_.tool -eq 'save_snapshot' }))
+
+  # ---- stop / start cycles ----------------------------------------------------------------------
+  $slow = 0
+  for ($i = 1; $i -le $Cycles; $i++) {
+    if ($i % 3 -eq 0) { $idle = New-Object System.Net.Sockets.TcpClient; $idle.Connect('127.0.0.1', 18337) }   # a silent client
+    Invoke-Menu $h 'MCP' 'Stop MCP*'
+    # the caption changes only after the stop returned and the queued command was processed
+    if (-not (Wait-Until { (Test-Menu $h 'Start MCP*') -and -not (Test-PortListening 18337) } 3)) { $slow++ }
+    if ($idle) { $idle.Close(); $idle = $null }
+    if (-not [RageWin]::Responds($h, 2000)) { $slow++ }
+    Invoke-Menu $h 'MCP' 'Start MCP*'
+    if (-not (Wait-Until { (Test-Menu $h 'Stop MCP*') -and (Test-PortListening 18337) } 3)) { $slow++ }
+    if ($i % 4 -eq 0) {
+      $null = Invoke-AppButton $app.Process.Id 'Restart (new token)'
+      Start-Sleep -Milliseconds 700
+      if (-not (Wait-Until { Test-PortListening 18337 } 3)) { $slow++ }
+    }
+  }
+  Check "$Cycles stop/start cycles: window responsive, port released each time" ($slow -eq 0) "($slow failures)"
+
+  # ---- busy port: reported everywhere, and start works afterwards -------------------------------
+  Invoke-Menu $h 'MCP' 'Stop MCP*'
+  $null = Wait-Until { -not (Test-PortListening 18337) } 5
+  $blocker = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 18337)
+  $blocker.ExclusiveAddressUse = $true; $blocker.Start()
+  $windows = { @([RageWin]::Windows([uint32]$app.Process.Id)).Count }
+  $count = & $windows
+  Invoke-Menu $h 'MCP' 'Start MCP*'
+  Check 'menu start on a busy port shows an error box' (Wait-Until { (& $windows) -gt $count } 8)
+  $closed = Close-AppDialogs $app.Process.Id $h @($manager, $dashboard)
+  Check 'error box closed' ($closed.Count -ge 1) ($closed -join ';')
+  Check 'menu still offers Start' (Wait-Until { Test-Menu $h 'Start MCP*' } 3)
+  $null = Invoke-AppButton $app.Process.Id 'Start'
+  Start-Sleep -Seconds 1
+  Save-WindowShot (Window $manager) (Join-Path $temp 'busy-port-manager.png')
+  $null = Invoke-AppButton $app.Process.Id 'Start MCP server'
+  Start-Sleep -Seconds 1
+  Save-WindowShot (Window $dashboard) (Join-Path $temp 'busy-port-dashboard.png')
+  Check 'Manager and dashboard did not report a running server' (Test-Menu $h 'Start MCP*')
+  $blocker.Stop(); $blocker = $null
+  Invoke-Menu $h 'MCP' 'Start MCP*'
+  Check 'start works once the port is free' (Wait-Until { (Test-Menu $h 'Stop MCP*') -and (Test-PortListening 18337) })
+  $server = Get-McpConfig $app
+  Check 'and answers' ((Get-Data $server 'get_status').server.port -eq 18337)
+  Invoke-Menu $h 'MCP' 'Stop MCP*'
+  Check 'stop removes the session file' (Wait-Until { -not (Test-Path $session) } 5)
+  Stop-Rage $app.Process
+
+  # ---- opt-in auto-approval: off by default, the warnings, script, revoke, the indicator ----------
+  $data = New-TestAppData 'rage-appdata-auto' '{"values":{"mcp.autostart":true,"general.show_dashboard":false}}'
+  $app = Start-Rage $exePath $data
+  $session = SessionFile $data
+  Check 'server started' (Wait-Until { Test-Path $session } 20)
+  & python -I "$PSScriptRoot\runtime_mcp_flows.py" $session $app.Process.Id "$work\bin\rage_target.exe" $work auto
+  Check 'auto-approval' ($LASTEXITCODE -eq 0)
+  Stop-Rage $app.Process
+
+  # ---- closing the application while the client holds a grant ------------------------------------
+  $data = New-TestAppData 'rage-appdata-grant' '{"values":{"mcp.autostart":true,"general.show_dashboard":false}}'
+  $app = Start-Rage $exePath $data
+  $session = SessionFile $data
+  Check 'server started' (Wait-Until { Test-Path $session } 20)
+  & python -I "$PSScriptRoot\runtime_mcp_flows.py" $session $app.Process.Id "$work\bin\rage_target.exe" $work closing
+  Check 'closing with a grant, watch and freeze' ($LASTEXITCODE -eq 0)
+  Check 'the application ended cleanly' ($app.Process.WaitForExit(30000) -and $app.Process.ExitCode -eq 0)
+  Stop-Rage $app.Process
+
+  # ---- closing the application while a client is talking to the server --------------------------
+  $data = New-TestAppData 'rage-appdata-close' '{"values":{"mcp.autostart":true}}'
+  $session = SessionFile $data
+  # The window must be gone within 5 s. The process itself is given 30 s: on a busy machine Windows can
+  # take several seconds to tear a process of this size down, also without the server; the slowest is shown.
+  $bad = @()
+  $total = 0; $slowest = 0; $over5 = 0
+  for ($i = 1; $i -le $CloseRuns; $i++) {
+    $app = Start-Rage $exePath $data
+    if (-not (Wait-Until { Test-PortListening 18337 })) { $bad += "run $i`: server not started"; Stop-Rage $app.Process; continue }
+    $server = Get-McpConfig $app
+    $env:RAGE_TEST_TOKEN = $server.headers.Authorization -replace '^Bearer ', ''
+    if ($i % 2 -eq 0) { Invoke-Menu $app.Window 'MCP' 'MCP Manager*' }
+    $out = Join-Path $data "poll-$i.txt"
+    $talking = Join-Path $data "talking-$i"
+    $poller = Start-Process python -ArgumentList '-I', "`"$PSScriptRoot\runtime_poll.py`"", $server.url, "`"$talking`"" -PassThru -NoNewWindow -RedirectStandardOutput $out
+    # the load is counted from the client's first answer: on a busy machine Python alone can take seconds
+    # to start, and the application was closed before the client had said anything
+    if (-not (Wait-Until { Test-Path $talking } 30)) { $bad += "run $i`: the client got no answer in 30 s" }
+    Start-Sleep -Milliseconds 1500
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    [void][RageWin]::PostMessage($app.Window, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_CLOSE
+    if (-not (Wait-Until { $app.Process.HasExited -or ([RageWin]::Windows([uint32]$app.Process.Id)).Count -eq 0 } 5)) {
+      $bad += "run $i`: windows still open after 5 s: $(([RageWin]::Windows([uint32]$app.Process.Id)) -join '; ')"
+    }
+    if (-not $app.Process.WaitForExit(30000)) {
+      $bad += "run $i`: process still running after 30 s"
+      Stop-Rage $app.Process
+    } elseif ($app.Process.ExitCode -ne 0) { $bad += "run $i`: exit code $($app.Process.ExitCode)" }
+    $slowest = [Math]::Max($slowest, $clock.ElapsedMilliseconds)
+    if ($clock.ElapsedMilliseconds -gt 5000) { $over5++ }
+    if (-not $poller.WaitForExit(30000)) { Stop-Process -Id $poller.Id -Force }
+    $answered = 0; [void][int]::TryParse((Get-Content $out -Raw).Trim(), [ref]$answered)
+    if ($answered -eq 0) { $bad += "run $i`: the client got no answer" }
+    $total += $answered
+    $poller = $null
+    if (Test-Path $session) { $bad += "run $i`: session file left behind" }
+  }
+  Check "$CloseRuns closes under load: no error, clean exit ($total requests answered)" ($bad.Count -eq 0) ($bad -join ' | ')
+  Write-Host "     slowest process exit $slowest ms; over 5 s: $over5 of $CloseRuns"
+} finally {
+  if ($blocker) { $blocker.Stop() }
+  if ($idle) { $idle.Close() }
+  if ($poller -and -not $poller.HasExited) { Stop-Process -Id $poller.Id -Force }
+  if ($app) { Stop-Rage $app.Process }
+  Get-Process -Name 'rage_target' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$work\*" } | Stop-Process -Force
+  $env:RAGEENGINE_TABLES_DIR = $oldTables; $env:RAGEENGINE_MCP_TOKEN = $oldToken
+  Restore-RageRegistry $registry
+}
+Write-Host $(if ($script:RageFails) { "runtime_mcp: $script:RageFails FAILED" } else { 'runtime_mcp: ALL PASS' })
+exit $script:RageFails

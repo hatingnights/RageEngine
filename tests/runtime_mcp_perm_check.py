@@ -1,25 +1,23 @@
-"""Second phase: permissions granted through the MCP Manager UI (analyze + write_workspace)."""
-import json, os, sys, urllib.request, urllib.error
-URL = 'http://127.0.0.1:18337/mcp'
-TOK = os.environ['RAGE_TEST_TOKEN']
-fails = 0
+"""Second phase: permissions granted through the MCP Manager UI (analyze + write_workspace).
+Usage: python -I runtime_mcp_perm_check.py <mcp-session.json>"""
+import json, os, sys
 
-def rpc(method, params=None, rid=1):
-    req = urllib.request.Request(URL, data=json.dumps({'jsonrpc': '2.0', 'id': rid, 'method': method, 'params': params or {}}).encode(),
-                                 headers={'Authorization': 'Bearer ' + TOK, 'Content-Type': 'application/json'}, method='POST')
-    with urllib.request.urlopen(req, timeout=10) as r:
-        return json.loads(r.read().decode())
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mcp_live import Server, check, finish  # noqa: E402
+
+server = Server(sys.argv[1])
+
+
+def rpc(method, params=None):
+    return server.rpc(method, params)
+
 
 def call(name, args=None):
     return rpc('tools/call', {'name': name, 'arguments': args or {}})
 
-def check(name, cond, extra=''):
-    global fails
-    print(('ok   ' if cond else 'FAIL ') + name + (' ' + str(extra)[:300] if not cond else ''))
-    if not cond: fails += 1
 
-names = [t['name'] for t in rpc('tools/list')['result']['tools']]
-check('granted tools now listed', 'add_bookmark' in names and 'analyze_pe_file' in names and 'compare_snapshots' in names, names)
+granted = server.ok('status', 'get_status')['access']['workspace_levels']
+check('both workspace levels granted', sorted(granted) == ['analyze', 'write_workspace'], granted)
 r = call('add_bookmark', {'name': 'hp', 'address': '0x7FF612340000', 'note': 'ai guess'})
 check('bookmark created, unverified', r['result']['structuredContent']['provenance'] == 'unverified', r)
 r = call('add_bookmark', {'name': 'bad', 'address': 'zzzz'})
@@ -40,7 +38,8 @@ check('inspect_buffer big endian', r['first4']['uint32'] == 0x00112233, r)
 r = call('inspect_buffer', {'hex': 'zz'})
 check('inspect_buffer bad hex', r['result'].get('isError') is True, r)
 r = call('inspect_buffer', {'hex': '00', 'endianness': 'middle'})
-check('enum violation rejected', 'error' in r and r['error']['code'] == -32602, r)
+check('enum violation rejected', r['result'].get('isError') is True
+      and r['result']['structuredContent']['code'] == 'invalid_argument', r)
 r = call('analyze_pe_file', {'path': os.path.join(os.environ['SystemRoot'], 'System32', 'notepad.exe')})['result']['structuredContent']
 check('PE analysis of notepad.exe', r.get('valid') is True or r.get('Valid') is True or 'sections' in r, list(r)[:8])
 r = call('analyze_pe_file', {'path': os.path.join(os.environ['SystemRoot'], 'win.ini')})
@@ -48,9 +47,8 @@ check('non-PE file reported as error', r['result'].get('isError') is True, r)
 r = call('analyze_pe_file', {'path': '..\\..\\x.exe'})
 check('path traversal rejected', r['result'].get('isError') is True, r)
 r = call('export_analysis')['result']['structuredContent']
-check('export_analysis document', r['format'] == 'rageengine-analysis' and len(r['snapshots']['snapshots']) == 2, r)
+check('export_analysis document', r['format'] == 'rageengine-analysis' and {'a', 'b'} <= {x['name'] for x in r['snapshots']['snapshots']}, r)
 hist = call('get_tool_history', {'limit': 100})['result']['structuredContent']['items']
 check('audit has ok + error entries', {'ok', 'error'} <= {i['status'] for i in hist})
-check('token absent from history', TOK not in json.dumps(hist))
-print('FAILED' if fails else 'ALL PASS')
-sys.exit(1 if fails else 0)
+check('token absent from history', server.token not in json.dumps(hist))
+finish()

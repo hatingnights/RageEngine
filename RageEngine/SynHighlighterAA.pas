@@ -440,7 +440,7 @@ uses
 {$IFDEF SYN_CLX}
   QSynEditStrConst;
 {$ELSE}
-  SynEditStrConst, registry, betterControls,mainunit2;
+  SynEditStrConst, registry, betterControls,mainunit2, ragetheme;
 {$ENDIF}
 
 
@@ -461,7 +461,7 @@ begin
   reg.RootKey:=Rootkey;
   result:=false;
 
-  if reg.OpenKey(Key,false) then
+  if reg.OpenKey(Key,false) and RagePaletteCurrent(reg) then
   begin
     result:=true;
     for i:=0 to AttrCount-1 do
@@ -476,41 +476,19 @@ begin
     begin
       with TSynCppSyn(Self) do
       begin
-        if ShouldAppsUseDarkMode then
-        begin
+        CommentAttri.Foreground:=rtSynComment;
+        CommentAttri.Style:=[fsItalic];
+        CommentAttri.StyleMask:=[fsItalic];
 
-          CommentAttri.Foreground:=$ff00;
-          CommentAttri.Style:=[fsItalic];
-          CommentAttri.StyleMask:=[fsItalic];
-
-          IdentifierAttri.Foreground:=$ffff;
-          InvalidAttri.Foreground:=$ff;
-          NumberAttri.Foreground:=$ffff00;
-          DirecAttri.Foreground:=$5024b5;
-          KeyAttri.Foreground:=$e1af04;
-          KeyAttri.Style:=[fsBold];
-          KeyAttri.StyleMask:=[fsBold];
-          StringAttri.Foreground:=$c0dcc0;
-          SymbolAttri.Foreground:=$c0c0c0;
-        end
-        else
-        begin
-          CommentAttri.Foreground:=$808000;
-          CommentAttri.Style:=[fsItalic];
-          CommentAttri.StyleMask:=[fsItalic];
-
-          IdentifierAttri.Foreground:=$364bc5;
-          InvalidAttri.Foreground:=$ff;
-          NumberAttri.Foreground:=$ff0000;
-          DirecAttri.Foreground:=$5024b5;
-          KeyAttri.Foreground:=$800000;
-          KeyAttri.Style:=[fsBold];
-          KeyAttri.StyleMask:=[fsBold];
-          StringAttri.Foreground:=$3de12f;
-          SymbolAttri.Foreground:=$808080;
-
-        end;
-
+        IdentifierAttri.Foreground:=rtText;
+        InvalidAttri.Foreground:=rtDanger;
+        NumberAttri.Foreground:=rtInfo;
+        DirecAttri.Foreground:=rtSynKeyword;
+        KeyAttri.Foreground:=rtSynKeyword;
+        KeyAttri.Style:=[fsBold];
+        KeyAttri.StyleMask:=[fsBold];
+        StringAttri.Foreground:=rtSynString;
+        SymbolAttri.Foreground:=rtTextMuted;
       end;
     end;
 
@@ -1210,19 +1188,17 @@ begin
   fPackageSource := True;
 
   fAsmAttri := TSynHighlighterAttributes.Create('{$ASM}');
-  fAsmAttri.Foreground:=clred;
+  fAsmAttri.Foreground:=rtSynKeyword;
 
   fCommentAttri := TSynHighlighterAttributes.Create(SYNS_AttrComment);
   fCommentAttri.Style:= [fsItalic];
-  if ShouldAppsUseDarkMode() then
-    fCommentAttri.Foreground:=$ff7f00
-  else
-    fCommentAttri.Foreground:=clBlue;
+  fCommentAttri.Foreground:=rtSynComment;
 
   AddAttribute(fCommentAttri);
 
   fDirecAttri := TSynHighlighterAttributes.Create(SYNS_AttrDirective);
   fDirecAttri.Style:= [fsItalic];
+  fDirecAttri.Foreground:=rtSynKeyword;
   AddAttribute(fDirecAttri);
 
   fIdentifierAttri := TSynHighlighterAttributes.Create(SYNS_AttrIdentifier);
@@ -1233,41 +1209,38 @@ begin
   AddAttribute(fOpcodeAttri);
 
   fKeyAttri := TSynHighlighterAttributes.Create(SYNS_AttrReservedWord);
-  fKeyAttri.Foreground:=$101080;
+  fKeyAttri.Foreground:=rtSynKeyword;
   fKeyAttri.Style:= [fsBold];
   AddAttribute(fKeyAttri);
 
   fRegisterAttri := TSynHighlighterAttributes.Create('Register');
   fRegisterAttri.Style:= [fsBold];
-  fRegisterAttri.Foreground:=$0080f0;
+  fRegisterAttri.Foreground:=rtWarning;
   AddAttribute(fRegisterAttri);
 
   fTryExceptAttri := TSynHighlighterAttributes.Create('Try/Except');
   fTryExceptAttri.Style:= [fsBold, fsUnderline];
-  fTryExceptAttri.Foreground:=$0080f0;
+  fTryExceptAttri.Foreground:=rtWarning;
   AddAttribute(fTryExceptAttri);
 
   fNumberAttri := TSynHighlighterAttributes.Create(SYNS_AttrNumber);
-  fNumberAttri.Foreground:=clGreen;
+  fNumberAttri.Foreground:=rtInfo;
   AddAttribute(fNumberAttri);
 
   fHexAttri := TSynHighlighterAttributes.Create(SYNS_AttrHexadecimal);
-  fHexAttri.Foreground:=clGreen;
+  fHexAttri.Foreground:=rtInfo;
   AddAttribute(fHexAttri);
 
   fSpaceAttri := TSynHighlighterAttributes.Create(SYNS_AttrSpace);
-  if ShouldAppsUseDarkMode then
-    fSpaceAttri.Foreground:=$9f7f1f
-  else
-    fSpaceAttri.Foreground:=clNavy;
+  fSpaceAttri.Foreground:=rtText;
   AddAttribute(fSpaceAttri);
 
   fStringAttri := TSynHighlighterAttributes.Create(SYNS_AttrString);
-  fStringAttri.Foreground:=clRed;
+  fStringAttri.Foreground:=rtSynString;
 
   AddAttribute(fStringAttri);
   fCharAttri := TSynHighlighterAttributes.Create(SYNS_AttrCharacter);
-//  fCharAttri.Foreground:=clRed;
+  fCharAttri.Foreground:=rtSynString;
   AddAttribute(fCharAttri);
 
   fSymbolAttri := TSynHighlighterAttributes.Create(SYNS_AttrSymbol);
@@ -2081,7 +2054,7 @@ begin
   reg:=tregistry.create;
   reg.RootKey:=Rootkey;
   result:=false;
-  if reg.OpenKey(Key,false) then
+  if reg.OpenKey(Key,false) and RagePaletteCurrent(reg) then
   begin
     result:=true;
     for i:=0 to AttrCount-1 do

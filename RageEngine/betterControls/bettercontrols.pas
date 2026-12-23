@@ -12,11 +12,11 @@ uses
   newGroupBox, newSpeedButton, newTreeView, newHeaderControl, newScrollBar,
   newScrollBox, {$ifndef bc_skipsynedit}newSynEdit,{$endif}
   newPageControl, newtabcontrol, newStatusBar,
-  newCheckListBox, newCheckGroup, newColorBox, newDirectoryEdit, NewHintwindow,
+  newCheckListBox, newCheckGroup, newRadioGroup, newColorBox, newDirectoryEdit, NewHintwindow,
   newToggleBox, {$ifndef bc_skipvirtualstringtree}newvirtualstringtree,{$endif}
-  Graphics, Themes, UxTheme, bettercontrolColorSet;
+  Graphics, Themes, UxTheme, bettercontrolColorSet, ragetheme;
 {$else}
-uses {macport,} graphics,math, bettercontrolColorSet;
+uses {macport,} graphics,math, bettercontrolColorSet, ragetheme;
 {$endif}
 
 {$ifdef windows}
@@ -47,6 +47,7 @@ type
   TStatusBar=class(TNewStatusBar);
   TCheckListbox=class(TNewCheckListBox);
   TCheckGroup=class(TNewCheckGroup);  //not fully yet (too limited)
+  TRadioGroup=class(TNewRadioGroup);
   TColorBox=class(TNewColorBox);
   TDirectoryEdit=class(TNewDirectoryEdit);
   THintWindow=class(TNewHintwindow);
@@ -106,7 +107,7 @@ var
 implementation
 
 {$ifdef windows}
-uses forms, controls, Registry, Win32Proc{$ifndef skip_mainunit2}, mainunit2{$endif};
+uses forms, controls, Registry, Win32Proc, ragedialogs, ragenc{$ifndef skip_mainunit2}, mainunit2{$endif};
 
 {$ifdef skip_mainunit2}
 const strCheatEngine='RageEngine';
@@ -125,7 +126,7 @@ begin
   R := min(255, Integer(R) + amount);
   G := min(255, Integer(G) + amount);
   B := min(255, Integer(B) + amount);
-  Result := RGBToColor(R, G, B);
+  Result := TColor(R or (G shl 8) or (B shl 16));
 end;
 {$ifdef windows}
 procedure RefreshImmersiveColorPolicyState_stub; stdcall;
@@ -217,7 +218,7 @@ type
 procedure TBCFormEventHandler.ShowHintEvent(var HintStr: string; var CanShow: Boolean; var HintInfo: THintInfo);
 begin
   if ShouldAppsUseDarkMode then
-    HintInfo.HintColor:=ColorSet.TextBackground;
+    HintInfo.HintColor:=rtBgRaised;
 end;
 
 procedure TBCFormEventHandler.FormAddedEvent(Sender: TObject; Form: TCustomForm);
@@ -237,6 +238,11 @@ var hh: TBCFormEventHandler;
 begin
   hh:=TBCFormEventHandler.Create;
   application.AddOnShowHintHandler(hh.ShowHintEvent);
+  if ShouldAppsUseDarkMode then
+  begin
+    RageInstallDialogs;
+    RageFrameMenus;
+  end;
 end;
 
 procedure registerDarkModeFormAddHandler;
@@ -318,7 +324,7 @@ initialization
       begin
         GetThemeColor(theme, 0,0,TMT_TEXTCOLOR,ColorSet.FontColor);
         GetThemeColor(theme, 0,0,TMT_FILLCOLOR,ColorSet.TextBackground);
-        colorset.InactiveFontColor:=ColorSet.FontColor xor $aaaaaa;
+        colorset.InactiveFontColor:=rtTextDisabled;
         ColorSet.ButtonBorderColor:=deccolor(ColorSet.FontColor,10);
 
         clwindowText:=ColorSet.FontColor;
@@ -327,34 +333,29 @@ initialization
 
         if ShouldAppsUseDarkMode() then
         begin
-          ColorSet.CheckboxFillColor:=$e8e8e8;
-          ColorSet.InactiveCheckboxFillColor:=$999999;
-          clBtnFace:=inccolor(ColorSet.TextBackground,8);
-          clBtnText:=ColorSet.FontColor;
-
-          clBtnBorder:=$9b9b9b;
-
-          clWindow:=colorset.TextBackground;
-
-          ColorSet.CheckboxCheckMarkColor:=InvertColor(ColorSet.CheckboxFillColor);
-          ColorSet.InactiveCheckboxCheckMarkColor:=InvertColor(ColorSet.CheckboxCheckMarkColor);
-
-          // Rage Studios palette (BGR): surface #121216, panel #1A1A22, border #2E303C, text #E6EAF0, accent #F86E00
-          ColorSet.TextBackground:=$00161212;
-          ColorSet.EditBackground:=$002D2322;
-          ColorSet.FontColor:=$00F0EAE6;
-          ColorSet.InactiveFontColor:=$00AF9C96;
-          ColorSet.ButtonBorderColor:=$003C302E;
-          ColorSet.ButtonBorderColorHover:=$00006EF8;
-          ColorSet.CheckboxFillColor:=$00006EF8;
-          ColorSet.InactiveCheckboxFillColor:=$003C302E;
-          ColorSet.CheckboxCheckMarkColor:=clWhite;
-          ColorSet.InactiveCheckboxCheckMarkColor:=$00AF9C96;
-          clWindow:=$00161212;
-          clBtnFace:=$00221A1A;
-          clBtnText:=$00F0EAE6;
-          clWindowText:=$00F0EAE6;
-          clBtnBorder:=$003C302E;
+          // the RageEngine palette: every value lives in ragetheme
+          RageThemeUseDark;
+          ColorSet.TextBackground:=rtBgInput;
+          ColorSet.EditBackground:=rtBgInput;
+          ColorSet.FontColor:=rtText;
+          ColorSet.InactiveFontColor:=rtTextMuted;
+          ColorSet.ButtonFaceColorDefault:=rtBgRaised;
+          ColorSet.ButtonFaceColorHover:=rtBgHover;
+          ColorSet.ButtonFaceColorDown:=rtBgInput;
+          ColorSet.ButtonFaceColorDisabled:=rtBgSurface;
+          ColorSet.ButtonBorderColor:=rtBorder;
+          ColorSet.ButtonBorderColorHover:=rtBorderStrong;
+          ColorSet.ButtonInactiveBorderColor:=rtBorder;
+          ColorSet.CheckboxFillColor:=rtAccent;
+          ColorSet.InactiveCheckboxFillColor:=rtBorderStrong;
+          ColorSet.CheckboxCheckMarkColor:=rtOnAccent;
+          ColorSet.InactiveCheckboxCheckMarkColor:=rtText;
+          clWindow:=rtBgInput;
+          clBtnFace:=rtBgBase;
+          clBtnText:=rtText;
+          clWindowText:=rtText;
+          clHighlight:=rtBgSelected;
+          clBtnBorder:=rtBorderStrong;
           darkmodestring:=' dark';
         end;
       end;

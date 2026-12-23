@@ -36,7 +36,7 @@ object frameHotkeyConfig: TframeHotkeyConfig
       ExtendedSelect = False
       Items.Strings = (
         'Attach to current foreground process'
-        'Popup/Hide cheat engine'
+        'Popup/Hide RageEngine'
         'Pause the selected process'
         'Toggle the speedhack'
         'Speedhack speed 1'
@@ -325,7 +325,7 @@ object frameHotkeyConfig: TframeHotkeyConfig
       Width = 392
       BorderSpacing.Left = 2
       BorderSpacing.Top = 2
-      Caption = 'Hide some/all windows instead of trying to bring cheat engine to front'
+      Caption = 'Hide some/all windows instead of trying to bring RageEngine to front'
       Checked = True
       State = cbChecked
       TabOrder = 3

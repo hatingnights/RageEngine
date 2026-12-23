@@ -565,7 +565,6 @@ object frmMemviewPreferences: TfrmMemviewPreferences
       Width = 42
       BorderSpacing.Top = 8
       Caption = 'Cursor'
-      Font.Color = clRed
       ParentColor = False
       ParentFont = False
       OnMouseDown = lblHexGraphicalColor
@@ -672,7 +671,6 @@ object frmMemviewPreferences: TfrmMemviewPreferences
       Anchors = [akTop, akRight]
       BorderSpacing.Right = 4
       Caption = 'FadeColor'
-      Color = clRed
       ParentColor = False
       Transparent = False
       OnMouseDown = lblHexFadecolorMouseDown
@@ -808,7 +806,7 @@ object frmMemviewPreferences: TfrmMemviewPreferences
   object FontDialog2: TFontDialog
     Font.CharSet = ANSI_CHARSET
     Font.Height = -13
-    Font.Name = 'Courier New'
+    Font.Name = 'Consolas'
     Font.Pitch = fpFixed
     Font.Quality = fqDraft
     MinFontSize = 0

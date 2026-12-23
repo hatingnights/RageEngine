@@ -143,7 +143,7 @@ object frmLuaEngine: TfrmLuaEngine
         Width = 489
         Align = alClient
         Font.Height = -13
-        Font.Name = 'Courier New'
+        Font.Name = 'Consolas'
         Font.Pitch = fpFixed
         Font.Quality = fqNonAntialiased
         ParentColor = False
@@ -685,7 +685,6 @@ object frmLuaEngine: TfrmLuaEngine
         BracketMatchColor.Style = [fsBold]
         FoldedCodeColor.Background = clNone
         FoldedCodeColor.Foreground = clGray
-        FoldedCodeColor.FrameColor = clGray
         MouseLinkColor.Background = clNone
         MouseLinkColor.Foreground = clBlue
         LineHighlightColor.Background = clNone
@@ -714,8 +713,6 @@ object frmLuaEngine: TfrmLuaEngine
             Width = 4
             Visible = False
             MouseActions = <>
-            ModifiedColor = 59900
-            SavedColor = clGreen
           end
           object SynGutterSeparator1: TSynGutterSeparator
             Width = 2
@@ -1056,7 +1053,6 @@ object frmLuaEngine: TfrmLuaEngine
     Position = 0
     LinesInWindow = 6
     OnSearchPosition = scLuaCompleterSearchPosition
-    SelectedColor = clHighlight
     CaseSensitive = True
     Width = 262
     ShowSizeDrag = True

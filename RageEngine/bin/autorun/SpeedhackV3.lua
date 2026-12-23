@@ -311,8 +311,15 @@ end
 
 
 
+--this version of the speedhack is written in C. Without the TCC compiler, which RageEngine does not ship,
+--leave activation to the built-in speedhack (speedhack-*.dll)
+local function canUseSpeedhackV3()
+  local tcc=targetIs64Bit() and 'tcc64-64.dll' or 'tcc64-32.dll'
+  return (not isConnectedToCEServer()) and targetIsX86() and fileExists(getCheatEngineDir()..tcc)
+end
+
 registerSpeedhackCallbacks(function() --OnActivate
-  if (not isConnectedToCEServer()) and targetIsX86() then
+  if canUseSpeedhackV3() then
     local result, errormsg
     
     if getAddressSafe("new_gettickcount")==nil or getAddressSafe("speedhack_wantedspeed")==nil then
@@ -329,7 +336,7 @@ registerSpeedhackCallbacks(function() --OnActivate
 end,
 
 function(speed) --OnSetSpeed(speed)
-  if (not isConnectedToCEServer()) and targetIsX86() then
+  if canUseSpeedhackV3() then
     local result, errormsg
     if getAddressSafe("new_gettickcount")==nil or getAddressSafe("speedhack_wantedspeed")==nil then
 

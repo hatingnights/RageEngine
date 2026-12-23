@@ -12,7 +12,7 @@ uses
   LCLIntf, LCLType, Classes, SysUtils, controls, stdctrls, comctrls, ExtCtrls, graphics,
   math, MemoryRecordUnit, FPCanvas, CEFuncProc, NewKernelHandler, menus,dom,
   XMLRead,XMLWrite, symbolhandler, AddresslistEditor, inputboxtopunit,
-  frmMemrecComboboxUnit, commonTypeDefs, multilineinputqueryunit, LazUTF8, StringHashList, betterControls;
+  frmMemrecComboboxUnit, commonTypeDefs, multilineinputqueryunit, LazUTF8, StringHashList, betterControls, ragetheme;
 
 type
   TTreeviewWithScroll=class(TTreeview)
@@ -1994,6 +1994,7 @@ var
   r: single;
 
   bordersize: integer;
+  glyph, glyphtop: integer;
 
   tempstring: string;
 
@@ -2051,7 +2052,9 @@ begin
         sender.Canvas.Brush.Color:=ColorToRGB(SelectedSecondaryBackgroundColor); //clActiveCaption;
 
       oldpenmode:=sender.Canvas.Pen.Mode;
-      sender.Canvas.Pen.Mode:=pmMask;
+      // masking a dark row with a dark tint would turn it black: the tint is painted instead
+      if not ShouldAppsUseDarkMode then
+        sender.Canvas.Pen.Mode:=pmMask;
       sender.canvas.pen.color:=sender.Canvas.Brush.Color;
 
       sender.Canvas.Rectangle(linerect);
@@ -2062,7 +2065,7 @@ begin
     if memrec.isSelected then
     begin
       sender.canvas.pen.color:=clWindowtext;
-      sender.Canvas.Font.Color:=INVERTCOLOR(ColorToRGB(SelectedBackgroundColor));//  InvertColor(memrec.Color)
+      sender.Canvas.Font.Color:=rtTextSelected;
     end
     else
     begin
@@ -2138,6 +2141,22 @@ begin
 
       sender.canvas.pen.color:=oldpencolor;
 
+      if ShouldAppsUseDarkMode then
+      begin
+        // the same check box as everywhere else: filled with the accent when the entry is active
+        glyph:=RageScale(14);
+        if glyph>checkbox.bottom-checkbox.top then
+          glyph:=checkbox.bottom-checkbox.top;
+        glyphtop:=(checkbox.top+checkbox.bottom-glyph) div 2;
+        if memrec.isSelected then
+        begin
+          if node.Selected then c:=SelectedBackgroundColor else c:=SelectedSecondaryBackgroundColor;
+        end
+        else
+          c:=sender.Color;
+        RageDrawListCheck(sender.canvas.handle, checkbox.left, glyphtop, glyph, memrec.Active, c);
+      end;
+
       if memrec.Active then //draw a check
       begin
         oldpencolor:=sender.canvas.pen.color;
@@ -2155,8 +2174,11 @@ begin
         sender.canvas.Line(checkbox.left+1,checkbox.Top+1, checkbox.Right-1,checkbox.bottom-1);
         sender.canvas.line(checkbox.left+1,checkbox.bottom-2, checkbox.right-1,checkbox.top);  }
 
-        sender.canvas.Line(checkbox.left,checkbox.Top, checkbox.Right-1,checkbox.bottom-1);
-        sender.canvas.line(checkbox.left,checkbox.bottom-1, checkbox.right-1,checkbox.top);
+        if not ShouldAppsUseDarkMode then
+        begin
+          sender.canvas.Line(checkbox.left,checkbox.Top, checkbox.Right-1,checkbox.bottom-1);
+          sender.canvas.line(checkbox.left,checkbox.bottom-1, checkbox.right-1,checkbox.top);
+        end;
 
         sender.canvas.pen.color:=oldpencolor;
 
@@ -2193,7 +2215,8 @@ begin
 
 
       sender.Canvas.Brush.Style:=bsClear;
-      sender.Canvas.Rectangle(checkbox);
+      if not ShouldAppsUseDarkMode then
+        sender.Canvas.Rectangle(checkbox);
       sender.Canvas.Brush.Style:=bsSolid;
 
     end
@@ -2513,15 +2536,15 @@ begin
 
 
 
-  checkboxActiveSelectedColor:=clRed;
-  CheckboxActiveColor:=clRed;
-  CheckboxSelectedColor:=clWindowtext;
-  CheckboxColor:=clWindowtext;
-  SelectedBackgroundColor:=clHighlight;
-  SelectedSecondaryBackgroundColor:=clActiveCaption;
-  expandSignColor:=clWindowText;
-  increaseArrowColor:=clGreen;
-  decreaseArrowColor:=clRed;
+  checkboxActiveSelectedColor:=rtDanger;
+  CheckboxActiveColor:=rtDanger;
+  CheckboxSelectedColor:=rtText;
+  CheckboxColor:=rtTextMuted;
+  SelectedBackgroundColor:=rtBgSelected;
+  SelectedSecondaryBackgroundColor:=rtBgHover;
+  expandSignColor:=rtTextMuted;
+  increaseArrowColor:=rtSuccess;
+  decreaseArrowColor:=rtDanger;
 
 
 end;

@@ -85,7 +85,7 @@ uses strutils, memscan, disassembler, networkInterface, networkInterfaceApi,
 uses simpleaobscanner, StrUtils, LuaHandler, memscan, disassembler, networkInterface,
      networkInterfaceApi, LuaCaller, SynHighlighterAA, Parsers, Globals, memoryQuery,
      MemoryBrowserFormUnit, MemoryRecordUnit{$ifdef windows}, vmxfunctions{$endif}, autoassemblerexeptionhandler,
-     UnexpectedExceptionsHelper, types, autoassemblercode, System.UITypes,
+     UnexpectedExceptionsHelper, types, autoassemblercode, System.UITypes, ragescriptgate,
      frmautoinjectunit, DebuggerInterfaceAPIWrapper, GDBServerDebuggerInterface;
 {$endif}
 
@@ -1407,6 +1407,7 @@ begin
     str:=uppercase(TrimRight(code[i]));
     if str='{$LUA}' then
     begin
+      RageCheckScript('{$lua}');
       //search for {$ASM} or the end
       j:=i+1;
       while j<=code.count do
@@ -1884,6 +1885,8 @@ begin
           AutoAssemblerPrologues[i](code, syntaxcheckonly);
 
     luacode(code, syntaxcheckonly, memrec); //replaces {$lua}/{$asm} blocks with the output of those functions
+    for i:=0 to code.count-1 do
+      if uppercase(copy(code[i],1,9))='{$LUACODE' then RageCheckScript('{$luacode}');
     AutoAssemblerCodePass1(code,dataForAACodePass2, syntaxcheckonly, targetself); //replaces the {$luacode} and {$ccode} blocks with a call to extra routines added to the script
     //still here
 
@@ -2073,6 +2076,7 @@ begin
               begin
                 if TRegisteredAutoAssemblerCommand(registeredAutoAssemblerCommands[j]).command=s1 then
                 begin
+                  RageCheckScript('the registered command '+s1);
                   a:=pos('(',currentline);
                   b:=RPos(')',currentline);
                   s1:=copy(currentline, a+1, b-a-1);
@@ -2239,6 +2243,7 @@ begin
 
           if uppercase(copy(currentline,1,8))='INCLUDE(' then
           begin
+            RageCheckScript('include');
             a:=pos('(',currentline);
             b:=pos(')',currentline);
 
@@ -2363,6 +2368,7 @@ begin
 
           if uppercase(copy(currentline,1,12))='LOADLIBRARY(' then
           begin
+            RageCheckScript('loadlibrary');
             //load a library into memory , this one already executes BEFORE the 2nd pass to get addressnames correct
             a:=pos('(',currentline);
             b:=pos(')',currentline);
@@ -2412,6 +2418,7 @@ begin
 
           if uppercase(copy(currentline,1,8))='LUACALL(' then
           begin
+            RageCheckScript('luacall');
             //execute a given lua command
             a:=pos('(',currentline);
             b:=length(currentline);
@@ -2560,6 +2567,7 @@ begin
 
           if uppercase(copy(currentline,1,11))='LOADBINARY(' then
           begin
+            RageCheckScript('loadbinary');
             //load a binary file into memory
             a:=pos('(',currentline);
             b:=pos(',',currentline);

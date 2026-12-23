@@ -36,7 +36,7 @@ object formSettings: TformSettings
       Indent = 19
       ReadOnly = True
       RightClickSelect = True
-      ScrollBars = ssVertical
+      ScrollBars = ssAutoVertical
       ShowRoot = False
       TabOrder = 0
       ToolTips = False
@@ -2922,7 +2922,6 @@ object formSettings: TformSettings
       Width = 50
       Anchors = [akRight, akBottom]
       Caption = 'About CE'
-      Font.Color = clBlue
       Font.Style = [fsUnderline]
       ParentColor = False
       ParentFont = False

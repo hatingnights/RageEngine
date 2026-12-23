@@ -18,7 +18,7 @@ uses
   Buttons, Arrow, Spin, Menus, CEFuncProc, NewKernelHandler, symbolhandler,
   memoryrecordunit, types, byteinterpreter, math, CustomTypeHandler,
   commonTypeDefs, lua, lualib, lauxlib, luahandler{$ifdef windows}, CommCtrl{$endif}, LuaClass, Clipbrd,
-  DPIHelper, betterControls;
+  DPIHelper, betterControls, ragetheme;
 
 const WM_disablePointer=WM_USER+1;
 
@@ -512,7 +512,7 @@ begin
 
   finally
     if fInvalidOffset then
-      edtOffset.Font.Color:=clRed
+      edtOffset.Font.Color:=rtDanger
     else
       edtOffset.Font.Color:=clWindowtext;
   end;
@@ -625,10 +625,7 @@ begin
   lblPointerAddressToValue.Caption:=' ';
   lblPointerAddressToValue.popupmenu:=parentPointer.owner.pmPointerRow;
   lblPointerAddressToValue.Tag:=ptruint(self);
-  if ShouldAppsUseDarkMode() then
-    lblPointerAddressToValue.Font.Color:=$ff7f00 //inccolor(clBlue,32)
-  else
-    lblPointerAddressToValue.Font.Color:=clBlue;
+  lblPointerAddressToValue.Font.Color:=rtInfo;
   lblPointerAddressToValue.Font.Underline:=true;
 
   //an offset editbox
@@ -816,7 +813,7 @@ begin
   fInvalidBaseAddress:=e;
 
   if fInvalidBaseAddress then
-    baseAddress.Font.Color:=clRed
+    baseAddress.Font.Color:=rtDanger
   else
     baseAddress.Font.Color:=clWindowtext;
 
@@ -1477,6 +1474,7 @@ begin
       pointerinfo.AnchorSideRight.Side:=asrRight;
 
       pointerinfo.Anchors:=[akLeft,akTop, akRight];
+      pointerinfo.BorderSpacing.Right:=LabelAddress.BorderSpacing.Left;
 
       pointerinfo.OnResize:=PointerInfoResize;
 
@@ -1486,10 +1484,7 @@ begin
 
     //editAddress.enabled:=false;
     editAddress.ReadOnly:=true;
-    if ShouldAppsUseDarkMode() then
-      editAddress.Color:=$505050
-    else
-      editAddress.Color:=clInactiveBorder;
+    editAddress.Color:=rtBgSurface;
 
     btnOk.AnchorSideTop.Control:=pointerinfo;
     btnCancel.AnchorSideTop.Control:=pointerinfo;
@@ -1500,6 +1495,7 @@ begin
     minwidth:=max(minwidth, pointerinfo.btnRemoveOffset.BoundsRect.Right);
 
     inc(minwidth, pointerinfo.left);
+    inc(minwidth, pointerinfo.BorderSpacing.Right);
 
     grow:=minwidth-clientwidth;
     if grow>0 then
@@ -1512,7 +1508,7 @@ begin
 
     //editAddress.enabled:=true;
     editAddress.ReadOnly:=false;
-    editAddress.Color:=clWindow;
+    editAddress.Color:=rtBgInput;
 
     if pointerinfo<>nil then
       freeandnil(pointerinfo);
@@ -1528,9 +1524,9 @@ end;
 
 procedure TformAddressChange.AdjustHeight;
 begin
-  constraints.MinHeight:=btncancel.top+btnCancel.height+6;
-  constraints.MaxHeight:=btncancel.top+btnCancel.height+6;
-  clientheight:=btncancel.top+btnCancel.height+6;
+  constraints.MinHeight:=btncancel.top+btnCancel.height+btnCancel.BorderSpacing.Bottom;
+  constraints.MaxHeight:=btncancel.top+btnCancel.height+btnCancel.BorderSpacing.Bottom;
+  clientheight:=btncancel.top+btnCancel.height+btnCancel.BorderSpacing.Bottom;
  // clientwidth:=
 end;
 

@@ -50,6 +50,8 @@ var adwindow: TADWindow;
 
 implementation
 
+uses ragetheme;
+
 
 
 procedure TADWindow.setUserUrl(url: string);
@@ -227,7 +229,7 @@ begin
 
   setCanClose(canclose);
 
-  color:=clGreen;
+  color:=rtBgBase;
 
   {$ifdef windows}
   try

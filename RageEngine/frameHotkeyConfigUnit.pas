@@ -12,7 +12,7 @@ uses
   windows,
   {$endif}LCLIntf, Messages, SysUtils, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, ExtCtrls, LResources, Menus, Buttons, CEFuncProc,
-  commonTypeDefs, LCLType, betterControls;
+  commonTypeDefs, LCLType, betterControls, ragetheme;
 
 const cehotkeycount=32;
 
@@ -305,13 +305,20 @@ var
   Hotkey: string;
 begin
   Canvas := TListBox(Control).Canvas;
+  if odSelected in State then
+    Canvas.Brush.Color:=rtBgSelected
+  else
+    Canvas.Brush.Color:=rtBgInput;
   if not(odBackgroundPainted in State) then
     Canvas.FillRect(ARect);
 
   ARect.Left += 2;
   ARect.Right -= 2;
 
-  Canvas.font.color:=clWindowtext;
+  if odSelected in State then
+    Canvas.font.color:=rtTextSelected
+  else
+    Canvas.font.color:=rtText;
 
   OldTextStyle := Canvas.TextStyle;
   NewTextStyle.Layout:= tlCenter;

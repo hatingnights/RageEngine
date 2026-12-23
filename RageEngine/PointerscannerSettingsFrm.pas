@@ -14,7 +14,7 @@ uses
   LCLIntf, LMessages, Messages, SysUtils, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, ComCtrls, ExtCtrls, LResources, EditBtn, Buttons, Contnrs,
   CEFuncProc, NewKernelHandler, symbolhandler, multilineinputqueryunit,
-  registry, resolve, math, PointerscanSettingsIPConnectionList, types, commonTypeDefs, betterControls;
+  registry, resolve, math, PointerscanSettingsIPConnectionList, types, commonTypeDefs, betterControls, ragetheme, ragenc, LCLType;
 
 
 type
@@ -362,6 +362,8 @@ begin
   btnDelete.OnClick:=btnDeleteClick;
 
   cbAddress:=TComboBox.Create(self);
+  cbAddress.Color:=rtBgInput;   // disabled, it would be painted in the system's white
+  cbAddress.Font.Color:=rtText;
   cbAddress.Enabled:=false;
 
   btnDelete.Parent:=self;
@@ -432,7 +434,6 @@ begin
   DPIHelper.AdjustSpeedButtonSize(btnSetFile);
   DPIHelper.AdjustSpeedButtonSize(btnDelete);
   {$endif}
-
 
 end;
 
@@ -868,6 +869,16 @@ procedure TfrmPointerScannerSettings.cbAddressDrawItem(Control: TWinControl;
   Index: Integer; ARect: TRect; State: TOwnerDrawState);
 var s: string;
 begin
+  if (LCLType.odSelected in State) and not (LCLType.odComboBoxEdit in State) then
+  begin
+    cbAddress.Canvas.Brush.Color:=rtBgSelected;
+    cbAddress.Canvas.Font.Color:=rtTextSelected;
+  end
+  else
+  begin
+    cbAddress.Canvas.Brush.Color:=rtBgInput;
+    cbAddress.Canvas.Font.Color:=rtText;
+  end;
   cbAddress.Canvas.FillRect(ARect);
   s:=mainaddressList.Strings[Index];
   cbAddress.Canvas.TextOut(ARect.Left, ARect.Top, s);
@@ -1146,9 +1157,11 @@ begin
   if cbCompareToOtherPointermaps.checked then
   begin
     pdatafilelist:=TPointerFileList.create(il, self, cbShowAdvancedOptions.left-cbCompareToOtherPointermaps.left-8);
-    pdatafilelist.Color:=clWindow;
+    pdatafilelist.Color:=rtBgInput;
     pdatafilelist.BevelOuter:=bvNone;
     pdatafilelist.BorderStyle:=bsSingle;
+    pdatafilelist.HandleNeeded;
+    RageFlatFrame(pdatafilelist.Handle, rfList);
     pdatafilelist.AnchorSideTop.Control:=cbCompareToOtherPointermaps;
     pdatafilelist.AnchorSideTop.Side:=asrBottom;
     pdatafilelist.AnchorSideLeft.Control:=cbCompareToOtherPointermaps;
@@ -1597,9 +1610,9 @@ begin
   if cbHeapOnly.Checked then
   begin
    if (frmMemoryAllocHandler.FindAddress(@frmMemoryAllocHandler.HeapBaselevel, automaticaddress)<>nil) then
-     cbAddress.Font.Color:=clGreen
+     cbAddress.Font.Color:=rtSuccess
    else
-     cbAddress.Font.Color:=clRed; //BAD
+     cbAddress.Font.Color:=rtDanger; //BAD
   end else cbAddress.Font.Color:=clWindowText;
 
   {$endif}

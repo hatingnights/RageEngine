@@ -752,8 +752,6 @@ object MainForm: TMainForm
       BevelOuter = bvNone
       ClientHeight = 36
       ClientWidth = 36
-      Color = clRed
-      ParentColor = False
       ParentFont = False
       TabOrder = 10
       object sbOpenProcess: TSpeedButton
@@ -1665,7 +1663,7 @@ object MainForm: TMainForm
         end>
       Constraints.MinWidth = 1
       DragMode = dmAutomatic
-      Font.Name = 'Courier New'
+      Font.Name = 'Consolas'
       HideSelection = False
       MultiSelect = True
       OwnerData = True

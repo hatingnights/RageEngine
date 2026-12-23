@@ -13,7 +13,7 @@ uses
   {$endif}
   cefuncproc, newkernelhandler, Classes, SysUtils, FileUtil, LResources,
   Forms, Controls, Graphics, Dialogs, StdCtrls, Menus, stacktrace2, Clipbrd, ComCtrls,
-  strutils, frmSelectionlistunit, maps, betterControls, contexthandler;
+  strutils, frmSelectionlistunit, maps, betterControls, ragetheme, contexthandler;
 
 type
 
@@ -354,7 +354,7 @@ end;
 
 procedure TfrmStackView.FormCreate(Sender: TObject);
 begin
-  ColorDialog1.color:=clWhite;
+  ColorDialog1.color:=rtText;
   colors:=TMap.create(ituPtrSize, sizeof(TColor));
 end;
 

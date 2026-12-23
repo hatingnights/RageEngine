@@ -15,7 +15,7 @@ uses
   Buttons, LResources, frameHotkeyConfigUnit, math,
 
   KernelDebugger,plugin,NewKernelHandler,CEDebugger,hotkeyhandler, debugHelper,
-  formhotkeyunit, debuggertypedefinitions, FileUtil, IniFiles, betterControls;
+  formhotkeyunit, debuggertypedefinitions, FileUtil, IniFiles, betterControls, ragetheme;
 
 
 type Tpathspecifier=class(TObject)
@@ -1885,6 +1885,9 @@ var i: integer;
   KVAShadowInfo: dword;
   rl: DWORD;
 begin
+  AboutLabel.Font.Color:=rtInfo;
+  AboutLabel.BorderSpacing.Right:=RageScale(12);
+  AboutLabel.BorderSpacing.Bottom:=RageScale(6);
   tvMenuSelection.Items[0].Data:=GeneralSettings;
   tvMenuSelection.Items[1].Data:=tsTools;
   tvMenuSelection.Items[2].Data:=tsSymbols;

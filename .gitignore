@@ -2,6 +2,13 @@ RageEngine/lib/
 RageEngine/bin/*.exe
 RageEngine/bin/*.dbg
 RageEngine/backup/
+# helper DLLs built by scripts/build.ps1
+RageEngine/bin/speedhack-*.dll
+RageEngine/bin/vehdebug-*.dll
+RageEngine/bin/luaclient-*.dll
+RageEngine/bin/allochook-*.dll
+RageEngine/bin/winhook-*.dll
+RageEngine/winhook/lib/
 *.o
 *.ppu
 *.rsj
@@ -18,3 +25,4 @@ dist/
 !RageEngine/sounds.res
 !RageEngine/manifest.res
 !RageEngine/rageicon.res
+__pycache__/

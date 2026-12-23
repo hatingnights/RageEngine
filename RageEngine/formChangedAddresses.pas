@@ -14,7 +14,7 @@ uses
   LCLIntf, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls,CEFuncProc, ExtCtrls, ComCtrls, Menus, NewKernelHandler, LResources,
   disassembler, symbolhandler, byteinterpreter, CustomTypeHandler, maps, math, Clipbrd,
-  addressparser, commonTypeDefs, DBK32functions, vmxfunctions, betterControls,
+  addressparser, commonTypeDefs, DBK32functions, vmxfunctions, betterControls, ragetheme,
   syncobjs, contexthandler;
 
 const
@@ -781,8 +781,8 @@ begin
 
 
     case e.group of
-      1: sender.Canvas.Font.color:=clBlue;
-      2: sender.Canvas.Font.color:=clRed;
+      1: sender.Canvas.Font.color:=rtInfo;
+      2: sender.Canvas.Font.color:=rtDanger;
       else
         sender.Canvas.Font.color:=clWindowtext;
     end;

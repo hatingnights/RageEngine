@@ -750,7 +750,7 @@ begin
 end;
 
 procedure InitializeLuaScripts(noautorun: boolean=false);
-var f: string;
+var f, s: string;
   i,r: integer;
 
   pc: pchar;
@@ -774,31 +774,32 @@ begin
   lua_pop(LuaVM,1);
 
 
-  f:='main.lua';
+  //only the program's own folder: a main.lua or defines.lua in the current directory must never run
+  f:=CheatEngineDir+'main.lua';
   {$ifdef darwin}
   f:=extractfiledir(extractfiledir(Application.ExeName))+'/Lua/main.lua';
   {$endif}
-  if not FileExists(f) then //perhaps in the cedir
+  if not FileExists(f) then
   begin
-    f:=CheatEngineDir+'main.lua';
+    //try the defines only then
+    f:=CheatEngineDir+'defines.lua';
     if not FileExists(f) then
-    begin
-      //try the defines only then
-      f:='defines.lua';
-      if not FileExists(f) then
-      begin
-        f:=CheatEngineDir+'defines.lua';
-        if not FileExists(f) then
-          exit;
-      end;
-    end;
+      exit;
   end;
 
   //file exists
 
+  //require() in main.lua and autorun looks in the program folder first, wherever we were started from
+  lua_getglobal(LuaVM,'package');
+  lua_getfield(LuaVM,-1,'path');
+  s:=UTF8ToWinCP(CheatEngineDir)+'?.lua;'+Lua_ToString(LuaVM,-1);
+  lua_pop(LuaVM,1);
+  lua_pushstring(LuaVM, pchar(s));
+  lua_setfield(LuaVM,-2,'path');
+  lua_pop(LuaVM,1);
 
   try
-    if lua_dofile(luavm, pchar(f))<>0 then
+    if lua_dofile(luavm, pchar(UTF8ToWinCP(f)))<>0 then
     begin
       i:=lua_gettop(luavm);
       if i>0 then

@@ -13,7 +13,7 @@ uses
   {$endif}
   LCLIntf, Messages, SysUtils, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, Buttons, registry, CEFuncProc, ExtCtrls, LResources,
-  comCtrls, menus, hotkeyhandler, MemoryRecordUnit, commonTypeDefs, strutils, betterControls, LMessages;
+  comCtrls, menus, hotkeyhandler, MemoryRecordUnit, commonTypeDefs, strutils, betterControls, ragetheme, LMessages;
 
 type
 
@@ -584,7 +584,7 @@ begin
   begin
     lblLimiteHotkeySupport:=tlabel.create(self);
     lblLimiteHotkeySupport.caption:='Limited hotkey support. No character keys supported';
-    lblLimiteHotkeySupport.font.color:=clRed;
+    lblLimiteHotkeySupport.font.color:=rtWarning;
     lblLimiteHotkeySupport.align:=alBottom;
     lblLimiteHotkeySupport.parent:=self;
    end;

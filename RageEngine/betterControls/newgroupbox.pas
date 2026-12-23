@@ -30,7 +30,7 @@ var
 
 implementation
 
-uses betterControls, WSLCLClasses, WSStdCtrls, Win32Proc, Win32Int;
+uses betterControls, ragetheme, WSLCLClasses, WSStdCtrls, Win32Proc, Win32Int;
 
 type
   TCustomGroupBoxHelper = class helper for TCustomGroupBox
@@ -84,18 +84,29 @@ begin
         else
           c.brush.color:=gb.color;
 
-        c.Pen.color:=clWindowFrame;
         c.FillRect(ps.rcPaint);
 
-
-        r:=rect(0,c.TextHeight('Q') div 2,gb.width,gb.height);
+        // a hairline frame, with the caption sitting on its top edge
+        c.font:=gb.font;
+        r:=rect(0,c.TextHeight('Qg') div 2,gb.width,gb.height);
         c.brush.Style:=bsClear;
+        c.Pen.color:=rtBorder;
         c.Rectangle(r);
 
-        c.font.color:=gb.font.color;
-        c.brush.Style:=bsSolid;
+        if not gb.Enabled then
+          c.font.color:=rtTextDisabled
+        else
+        if (gb.font.color=clDefault) or (gb.font.color=rtText) then
+          c.font.color:=rtTextMuted
+        else
+          c.font.color:=gb.font.color;
 
-        c.TextOut(10,0,gb.Caption);
+        if gb.Caption<>'' then
+        begin
+          c.brush.Style:=bsSolid;
+          c.FillRect(RageScale(8),0,RageScale(8)+c.TextWidth(gb.Caption)+RageScale(8),c.TextHeight('Qg'));
+          c.TextOut(RageScale(12),0,gb.Caption);
+        end;
         c.free;
 
 

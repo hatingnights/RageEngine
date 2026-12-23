@@ -18,7 +18,7 @@ uses
   StdCtrls, ComCtrls, Menus, lmessages, byteinterpreter, symbolhandler, symbolhandlerstructs, cefuncproc,
   newkernelhandler, frmSelectionlistunit, frmStructuresConfigUnit, registry, Valuechange, DOM,
   XMLRead, XMLWrite, Clipbrd, CustomTypeHandler, strutils, dotnetpipe, DotNetTypes, commonTypeDefs,
-  contnrs, cvconst, frmStructuresNewStructureUnit, betterControls, scrollTreeView, Maps;
+  contnrs, cvconst, frmStructuresNewStructureUnit, betterControls, ragetheme, scrollTreeView, Maps;
 
 
 const structureversion=2;
@@ -3234,7 +3234,7 @@ begin
   a:=symhandler.getAddressFromName(edtAddress.Text, false, invalidaddress);
 
   if invalidaddress then
-    edtAddress.Font.Color:=clred
+    edtAddress.Font.Color:=rtDanger
   else
   begin
     faddress:=a;
@@ -3888,8 +3888,10 @@ begin
   HeaderControl1.Height:=canvas.TextHeight('XgjQh'+HeaderControl1.Sections[0].Text)+4;
   if loadedPosition=false then
   begin
-    HeaderControl1.Sections[0].Width:=canvas.textWidth('Offset - Description      ');
-    Width:=5*HeaderControl1.Sections[0].Width;
+    canvas.font:=tvStructureView.Font;
+    HeaderControl1.Sections[0].Width:=canvas.textWidth('    0000 - Description    ');
+    canvas.font:=font;
+    Width:=4*HeaderControl1.Sections[0].Width;
     position:=poDesigned;
     position:=poScreenCenter;
   end;
@@ -7307,7 +7309,7 @@ begin
       R := Max(0, min(255, Integer(R) + 75));
       G := Max(0, min(255, Integer(G) + 75));
       B := Max(0, min(255, Integer(B) + 75));
-      sender.Canvas.Font.Color := RGBToColor(R, G, B);
+      sender.Canvas.Font.Color := TColor(R or (G shl 8) or (B shl 16));
     end;
 
 
@@ -7339,14 +7341,14 @@ begin
         if waschanged or (c.savedvalues.Objects[node.AbsoluteIndex]=pointer(1)) then
         begin
           if waschanged then
-            sender.canvas.brush.color:=clRed
+            sender.canvas.brush.color:=rtBgChanged
           else
-            sender.canvas.brush.color:=clGreen;
+            sender.canvas.brush.color:=rtBgPositive;
 
           sender.canvas.brush.style:=bsSolid;
 
           sender.canvas.pen.Color:=clWindowtext;
-          sender.canvas.font.color:=clWhite;
+          sender.canvas.font.color:=rtTextSelected;
           sender.canvas.Rectangle(clip);
 
           if waschanged then

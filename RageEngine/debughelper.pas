@@ -216,7 +216,7 @@ uses CEDebugger, KernelDebugger, formsettingsunit, FormDebugStringsUnit,
      pluginexports, networkInterfaceApi, ProcessHandlerUnit, Globals, LuaCaller,
      vmxfunctions, LuaHandler, frmDebuggerAttachTimeoutUnit, DBVMDebuggerInterface,
      symbolhandlerstructs, contexthandler, GDBServerDebuggerInterface,
-     gdbserverconnectdialog, LazLogger;
+     gdbserverconnectdialog, LazLogger, {$ifdef windows}ragemsgbox{$endif};
 
 //-----------Inside thread code---------
 

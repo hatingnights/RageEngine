@@ -33,9 +33,8 @@ object frmStructuresConfig: TfrmStructuresConfig
       Caption = 'Colors'
       ClientHeight = 219
       ClientWidth = 150
-      Color = clWindow
       Font.CharSet = ANSI_CHARSET
-      Font.Name = 'Courier New'
+      Font.Name = 'Consolas'
       ParentColor = False
       ParentFont = False
       TabOrder = 0

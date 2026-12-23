@@ -12,7 +12,7 @@ uses
   {$endif}
   LResources, LCLIntf, Messages, SysUtils, Variants, Classes, Graphics,
   Controls, Forms, Dialogs, StdCtrls, Menus,Clipbrd, ExtCtrls, Buttons,
-  frmFloatingPointPanelUnit, NewKernelHandler,cefuncproc, frmStackViewUnit, betterControls;
+  frmFloatingPointPanelUnit, NewKernelHandler,cefuncproc, frmStackViewUnit, betterControls, ragetheme;
 
 type
 
@@ -215,8 +215,8 @@ begin
   label3.font.assign(pnlRegisters.font);
   label10.font.assign(pnlRegisters.font);
 
-  label3.font.color:=clRed;
-  label10.font.color:=clRed;
+  label3.font.color:=rtDanger;
+  label10.font.color:=rtDanger;
 
   Constraints.MaxHeight:=panel5.Top+panel5.height+10;
   Constraints.MinHeight:=Constraints.MaxHeight;

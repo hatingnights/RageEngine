@@ -111,7 +111,7 @@ object frmLuaScriptQuestion: TfrmLuaScriptQuestion
     Anchors = [akTop, akLeft, akRight, akBottom]
     Constraints.MinWidth = 300
     Font.Height = -13
-    Font.Name = 'Courier New'
+    Font.Name = 'Consolas'
     Font.Pitch = fpFixed
     Font.Quality = fqNonAntialiased
     ParentColor = False
@@ -562,7 +562,6 @@ object frmLuaScriptQuestion: TfrmLuaScriptQuestion
     BracketMatchColor.Style = [fsBold]
     FoldedCodeColor.Background = clNone
     FoldedCodeColor.Foreground = clGray
-    FoldedCodeColor.FrameColor = clGray
     MouseLinkColor.Background = clNone
     MouseLinkColor.Foreground = clBlue
     LineHighlightColor.Background = clNone
@@ -585,8 +584,6 @@ object frmLuaScriptQuestion: TfrmLuaScriptQuestion
       object SynGutterChanges1: TSynGutterChanges
         Width = 4
         MouseActions = <>
-        ModifiedColor = 59900
-        SavedColor = clGreen
       end
       object SynGutterSeparator1: TSynGutterSeparator
         Width = 2

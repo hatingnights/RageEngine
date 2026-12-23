@@ -458,7 +458,7 @@ var luasyntaxStringHashList: TStringHashList;
 implementation
 
 uses
-  betterControls,
+  betterControls, ragetheme,
 {$IFDEF SYN_CLX}
   QSynEditStrConst, math;
 {$ELSE}
@@ -1870,7 +1870,7 @@ begin
   inherited Create(AOwner);
   fCommentAttri := TSynHighLighterAttributes.Create(SYNS_AttrComment);
   fCommentAttri.Style := [fsItalic];
-  fCommentAttri.Foreground := clGray;
+  fCommentAttri.Foreground := rtSynComment;
   AddAttribute(fCommentAttri);
 
   fIdentifierAttri := TSynHighLighterAttributes.Create(SYNS_AttrIdentifier);
@@ -1878,59 +1878,49 @@ begin
 
   fKeyAttri := TSynHighLighterAttributes.Create(SYNS_AttrReservedWord);
   fKeyAttri.Style := [fsBold];
-  if ShouldAppsUseDarkMode() then
-    fKeyAttri.Foreground:=$ff7f00
-  else
-    fKeyAttri.Foreground:=clBlue;
+  fKeyAttri.Foreground:=rtSynKeyword;
   AddAttribute(fKeyAttri);
 
   fKeySecondaryAttri:= TSynHighLighterAttributes.Create(SYNS_AttrReservedWord2);
   fKeySecondaryAttri.Style := [fsBold];
-  fKeySecondaryAttri.Foreground:=$c08000;
+  fKeySecondaryAttri.Foreground:=rtInfo;
   AddAttribute(fKeySecondaryAttri);
 
   fKeyTertiaryAttri:= TSynHighLighterAttributes.Create(SYNS_AttrReservedWord3);
   fKeyTertiaryAttri.Style := [fsBold];
-  fKeyTertiaryAttri.Foreground:=$ff0080;
+  fKeyTertiaryAttri.Foreground:=rtWarning;
   AddAttribute(fKeyTertiaryAttri);
 
   fKeyQuaternaryAttri:= TSynHighLighterAttributes.Create(SYNS_AttrReservedWord4);
   fKeyQuaternaryAttri.Style := [fsBold, fsItalic];
-  fKeyQuaternaryAttri.Foreground:=$a00000;
+  fKeyQuaternaryAttri.Foreground:=rtInfo;
   AddAttribute(fKeyQuaternaryAttri);
 
   fInternalFunctionAttri := TSynHighLighterAttributes.Create(SYNS_AttrInternalFunction);
   fInternalFunctionAttri.Style := [fsBold];
-  fInternalFunctionAttri.Foreground:=$c08000;
-  if ShouldAppsUseDarkMode=false then
-    fInternalFunctionAttri.Background:=$eeeeee
-  else
-    fInternalFunctionAttri.Background:=$333333;
+  fInternalFunctionAttri.Foreground:=rtSuccess;
 
   AddAttribute(fInternalFunctionAttri);
 
   fLuaMStringAttri := TSynHighLighterAttributes.Create(SYNS_AttrLuaMString);
-  fLuaMStringAttri.Foreground := $0000ff;
+  fLuaMStringAttri.Foreground := rtSynString;
   AddAttribute(fLuaMStringAttri);
 
   fNumberAttri := TSynHighLighterAttributes.Create(SYNS_AttrNumber);
-  if ShouldAppsUseDarkMode=false then
-    fNumberAttri.Foreground := $f00000
-  else
-    fNumberAttri.Foreground := $f05028;
+  fNumberAttri.Foreground := rtInfo;
 
 
   AddAttribute(fNumberAttri);
 
   fHexAttri := TSynHighLighterAttributes.Create(SYNS_AttrHexadecimal);
-  fHexAttri.Foreground := $708f00;
+  fHexAttri.Foreground := rtInfo;
   AddAttribute(fHexAttri);
 
   fSpaceAttri := TSynHighLighterAttributes.Create(SYNS_AttrSpace);
   AddAttribute(fSpaceAttri);
 
   fStringAttri := TSynHighLighterAttributes.Create(SYNS_AttrString);
-  fStringAttri.Foreground := $0505e0;
+  fStringAttri.Foreground := rtSynString;
   AddAttribute(fStringAttri);
 
   SetAttributesOnChange({$IFDEF FPC}@{$ENDIF}DefHighlightChange);
@@ -2166,7 +2156,7 @@ begin
   reg.RootKey:=Rootkey;
   result:=false;
 
-  if reg.OpenKey(Key,false) then
+  if reg.OpenKey(Key,false) and RagePaletteCurrent(reg) then
   begin
     result:=true;
     for i:=0 to AttrCount-1 do

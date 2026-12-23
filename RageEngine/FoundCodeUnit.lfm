@@ -33,7 +33,7 @@ object FoundCodeDialog: TFoundCodeDialog
       Align = alClient
       Alignment = taCenter
       AutoSize = False
-      Caption = 'example'
+      Caption = ''
       ParentColor = False
       WordWrap = True
     end

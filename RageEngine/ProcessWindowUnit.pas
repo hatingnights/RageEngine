@@ -14,7 +14,7 @@ uses
   LCLIntf, Messages, SysUtils, Classes, Graphics, Controls,
   Forms, Dialogs, StdCtrls, ExtCtrls, CEFuncProc,CEDebugger, ComCtrls, ImgList,
   Filehandler, Menus, LResources,{tlhelp32,}{$ifdef windows}vmxfunctions,{$endif} NewKernelHandler,
-  debugHelper{, KIcon}, commonTypeDefs, math,lcltype, syncobjs, Contnrs, betterControls;
+  debugHelper{, KIcon}, commonTypeDefs, math,lcltype, syncobjs, Contnrs, betterControls, ragetheme;
 
 type
   TProcesslistlong = class(tthread)
@@ -1135,6 +1135,8 @@ begin
   {i:=ProcessList.canvas.TextHeight('QqJjWwSs')+3;
   if processlist.itemheight<i then ProcessList.ItemHeight:=i;   }
 
+  if odSelected in state then
+    processlist.Canvas.Brush.Color:=rtBgSelected;
   processlist.Canvas.FillRect(rect);
   {
   i:=ProcessList.canvas.TextHeight('QqJjWwSs')+3;
@@ -1159,7 +1161,7 @@ begin
 
 
   if odSelected in state then
-    processlist.Canvas.font.color:=clHighlightText
+    processlist.Canvas.font.color:=rtTextSelected
   else
     processlist.Canvas.font.color:=processlist.font.color;
 

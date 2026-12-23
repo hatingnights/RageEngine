@@ -558,6 +558,9 @@ type
     miMCPToggle: TMenuItem;
     miMCPCopyConfig: TMenuItem;
     miMCPStatus: TMenuItem;
+    miMCPAllow: TMenuItem;
+    miMCPRevoke: TMenuItem;
+    miMCPUndo: TMenuItem;
     File1: TMenuItem;
     Process1: TMenuItem;
     miHelp: TMenuItem;
@@ -1108,6 +1111,13 @@ type
     procedure OnRageInspectorClick(Sender: TObject);
     procedure PalSettings;
     procedure OnMCPCopyConfigClick(Sender: TObject);
+    procedure OnMCPAllowClick(Sender: TObject);
+    procedure OnMCPRevokeClick(Sender: TObject);
+    procedure OnMCPUndoClick(Sender: TObject);
+    procedure RageStatusMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+    procedure PalAllowAI;
+    procedure PalRevokeAI;
+    procedure PalUndoAI;
 
     property foundcount: int64 read ffoundcount write setfoundcount;
     property RoundingType: TRoundingType read GetRoundingType write SetRoundingType;
@@ -1139,7 +1149,7 @@ resourcestring
 implementation
 
 
-uses cefuncproc, MainUnit2, ProcessWindowUnit, MemoryBrowserFormUnit, TypePopup, HotKeys,
+uses ragetheme, ragemainlayout, cefuncproc, MainUnit2, ProcessWindowUnit, MemoryBrowserFormUnit, TypePopup, HotKeys,
   aboutunit, formhotkeyunit, formDifferentBitSizeUnit,
   CommentsUnit, formsettingsunit, formAddressChangeUnit, Changeoffsetunit,
   FoundCodeUnit, AdvancedOptionsUnit, frmProcessWatcherUnit,
@@ -1154,7 +1164,8 @@ uses cefuncproc, MainUnit2, ProcessWindowUnit, MemoryBrowserFormUnit, TypePopup,
   {$ifdef windows},frmDBVMWatchConfigUnit, frmDotNetObjectListUnit{$endif} ,ceregistry ,UnexpectedExceptionsHelper
   ,frmFoundlistPreferencesUnit, fontSaveLoadRegistry{$ifdef windows}, cheatecoins{$endif},strutils, iptlogdisplay,
   libcepack, symbolsync, mcpserver, frmStaticPE, frmMCPManager, ragelogo,
-  ragesettings, rageapply, rageversion, frmRageSettings, frmDashboard, frmPalette, frmDataInspector, mcpcore;
+  ragesettings, rageapply, rageversion, frmRageSettings, frmDashboard, frmPalette, frmDataInspector, mcpcore,
+  frmMCPAccess, mcpengine;
 
 resourcestring
   rsInvalidStartAddress = 'Invalid start address: %s';
@@ -1409,38 +1420,36 @@ begin
     mainform.panel7.Color := ncol;
 end;
 
+// a slow pulse of the accent around "Open process" until a process is opened
 procedure TFlash.Execute;
 var
-  red, green: byte;
-  decreasered: boolean;
+  level: integer;
+  rising: boolean;
 begin
 
 {$ifndef ceasinjecteddll}
-  decreasered := True;
-  red := 254;
-  green := 0;
+  level := 0;
+  rising := True;
   while not terminated do
   begin
-    if decreasered then
+    if rising then
     begin
-      Dec(red, 2);
-      Inc(green, 2);
-      if green >= 250 then
-        decreasered := False;
+      Inc(level, 4);
+      if level >= 244 then
+        rising := False;
     end
     else
     begin
-      Inc(red, 2);
-      Dec(green, 2);
-      if red >= 254 then
-        decreasered := True;
+      Dec(level, 4);
+      if level <= 8 then
+        rising := True;
     end;
-    ncol := (green shl 8) + red;
+    ncol := RageBlend(rtBgBase, rtAccent, level);
 
     if not terminated then
       synchronize(@col);
 
-    sleep(10);
+    sleep(16);
   end;
 
 {$endif}
@@ -2634,6 +2643,7 @@ begin
   andlabel.Visible:=true;
   scanvalue2.visible:=true;
   scantext2.visible:=true;
+  RageValueRightEdge(self);
 
   panel5.OnResize(panel5);
 end;
@@ -2643,6 +2653,7 @@ begin
   scanvalue2.visible:=false;
   scantext2.visible:=false;
   andlabel.visible:=false;
+  RageValueRightEdge(self);
 end;
 
 procedure TMainForm.UpdateScanType;
@@ -3941,6 +3952,7 @@ begin
 
       if Reg.OpenKey('\Software\'+strCheatEngine+'\FoundList'+darkmodestring, True) then
       begin
+        RageStampPalette(reg);
         reg.WriteInteger('FoundList.NormalValueColor', foundlistcolors.NormalValueColor);
         reg.WriteInteger('FoundList.ChangedValueColor', foundlistcolors.ChangedValueColor);
         reg.WriteInteger('FoundList.StaticColor', foundlistcolors.StaticColor);
@@ -5514,9 +5526,10 @@ begin
     scantablist := TTablist.Create(self);
     scantablist.Name:='ScantabList';
 
-    scantabtopcontrol:=panel7;
-    if scantabtopcontrol.top+scantabtopcontrol.Height<ProgressBar.Top+ProgressBar.Height then
-      scantabtopcontrol:=ProgressBar;
+    // under the toolbar
+    scantabtopcontrol:=TControl(FindComponent('RageToolbarLine'));
+    if scantabtopcontrol=nil then
+      scantabtopcontrol:=panel7;
 
     scantablist.AnchorSideTop.Control:=scantabtopcontrol;
     scantablist.AnchorSideTop.Side:=asrBottom;
@@ -5524,11 +5537,8 @@ begin
     scantablist.AnchorSideLeft.Control:=panel5;
     scantablist.AnchorSideLeft.Side:=asrLeft;
 
-    scantablist.AnchorSideRight.Control:=logopanel;
-    if scantabtopcontrol.Top+scantabtopcontrol.Height<(logopanel.Height-4) then
-      scantablist.AnchorSideRight.Side:=asrLeft
-    else
-      scantablist.AnchorSideRight.Side:=asrRight; //it can go under the logo
+    scantablist.AnchorSideRight.Control:=panel5;
+    scantablist.AnchorSideRight.Side:=asrRight;
 
     scantablist.BorderSpacing.Top:=4;
 
@@ -5540,7 +5550,7 @@ begin
 
     scantablist.Height := scantablist.Canvas.TextHeight('WwJjDdQq')+4;
 
-    label6.AnchorSideTop.Control:=scantablist;
+    btnNewScan.AnchorSideTop.Control:=scantablist;
 
 
     //lblcompareToSavedScan.AnchorSideTop.Control:=scantablist;
@@ -5988,14 +5998,55 @@ begin
     miMCPToggle.Caption := 'Start MCP Server (127.0.0.1:' + P + ')';
     miMCPStatus.Caption := 'Status: Stopped';
   end;
+  miMCPAllow.Enabled := IsMCPServerRunning;
+  miMCPRevoke.Enabled := (AccessSummary <> '') or (Core.WorkspaceTiers <> []);
+  miMCPUndo.Enabled := PendingChangeCount > 0;
 end;
 
+procedure TMainForm.OnMCPAllowClick(Sender: TObject);
+begin
+  ShowGrantDialog;
+  RageTick(nil);
+end;
+
+procedure TMainForm.OnMCPRevokeClick(Sender: TObject);
+begin
+  RevokeAIAccess;
+  RageTick(nil);
+end;
+
+procedure TMainForm.OnMCPUndoClick(Sender: TObject);
+begin
+  UndoAIChanges;
+  RageTick(nil);
+end;
+
+{ The access segment of the status bar revokes on click, the auto-approval one switches it off. }
+procedure TMainForm.RageStatusMouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  if Button <> mbLeft then Exit;
+  if (AccessSummary <> '') and (X >= RageStatus.Panels[0].Width)
+    and (X < RageStatus.Panels[0].Width + RageStatus.Panels[1].Width) then
+    OnMCPRevokeClick(nil)
+  else if (AutoApprovalIndicator <> '') and (X >= RageStatus.Panels[0].Width + RageStatus.Panels[1].Width) then
+  begin
+    DisableAutoApproval;
+    RageTick(nil);
+  end;
+end;
+
+procedure TMainForm.PalAllowAI; begin OnMCPAllowClick(nil); end;
+procedure TMainForm.PalRevokeAI; begin OnMCPRevokeClick(nil); end;
+procedure TMainForm.PalUndoAI; begin OnMCPUndoClick(nil); end;
+
 procedure TMainForm.OnMCPToggleClick(Sender: TObject);
+var
+  Err: string;
 begin
   if IsMCPServerRunning then
     StopMCPServer
-  else if not StartMCPServer(Word(AppSettings.GetInt('mcp.port'))) then
-    ShowMessage('Failed to start MCP Server on port ' + IntToStr(AppSettings.GetInt('mcp.port')) + '.');
+  else if not StartMCPServer(Word(AppSettings.GetInt('mcp.port')), Err) then
+    ShowMessage('Failed to start MCP Server on port ' + IntToStr(AppSettings.GetInt('mcp.port')) + '.' + LineEnding + Err);
   SyncMCPMenu;
 end;
 
@@ -6036,30 +6087,41 @@ procedure TMainForm.PalSettings; begin ShowRageSettings; end;
 
 procedure TMainForm.RageTick(Sender: TObject);
 var
-  S: string;
+  S, Auto: string;
 begin
   SyncMCPMenu;
+  // auto-approval is never on without something on screen that says so
+  Auto := AutoApprovalIndicator;
+  RageStatus.Visible := AppSettings.GetBool('appearance.show_status_bar') or (Auto <> '');
   if RageStatus.Visible then
   begin
     RageStatus.Panels[0].Text := ' ' + ProcessLabel.Caption;
-    if IsMCPServerRunning then
+    if AccessSummary <> '' then
+      S := AccessSummary + '  (click to revoke)'
+    else if IsMCPServerRunning then
     begin
       S := 'MCP: 127.0.0.1:' + IntToStr(GetMCPPort);
-      if Core.Allowed(mpWriteWorkspace) then S := S + ' | write'
-      else if Core.Allowed(mpAnalyze) then S := S + ' | analyze'
-      else S := S + ' | read-only';
+      if Core.WorkspaceTiers = [] then S := S + ' | read-only'
+      else S := S + ' | ' + TierList(Core.WorkspaceTiers);
       S := S + ' | ' + IntToStr(Core.AuditCount) + ' calls';
     end
     else
       S := 'MCP: stopped';
     RageStatus.Panels[1].Text := S;
-    RageStatus.Panels[2].Text := 'RageEngine ' + RAGE_VERSION;
+    // the version gives way while auto-approval is on; a click there switches it off
+    if Auto <> '' then RageStatus.Panels[2].Text := Auto
+    else RageStatus.Panels[2].Text := 'RageEngine ' + RAGE_VERSION;
+    // access given to an AI client is what must stand out in the bar
+    RageStatusAccent(RageStatus, 1, AccessSummary <> '');
+    RageStatusAccent(RageStatus, 2, Auto <> '');
+    RageSizeStatusBar(RageStatus);
   end;
 end;
 
 procedure TMainForm.RageStartup(Sender: TObject);
 begin
   TTimer(Sender).Enabled := False;
+  if istrainer then Exit;   // a trainer is not the place for the dashboard or the server
   if AppSettings.GetBool('mcp.autostart') and not IsMCPServerRunning then OnMCPToggleClick(nil);
   if AppSettings.GetBool('general.show_dashboard') then ShowDashboard;
 end;
@@ -6069,6 +6131,8 @@ begin
   RageStatus.Visible := AppSettings.GetBool('appearance.show_status_bar');
   RageTimer.Interval := Integer(AppSettings.GetInt('performance.refresh_ms'));
   RageTick(nil);
+  MCPManagerSettingsApplied;
+  DashboardSettingsApplied;
 end;
 
 procedure TMainForm.FormCreate(Sender: TObject);
@@ -6123,6 +6187,19 @@ begin
   miMCP.Add(miMCPToggle);
   miMCP.Add(miMCPCopyConfig);
   miMCP.Add(miMCPStatus);
+  miMCPAllow := TMenuItem.Create(miMCP);
+  miMCPAllow.Caption := 'Allow AI on this process...';
+  miMCPAllow.OnClick := @OnMCPAllowClick;
+  miMCPRevoke := TMenuItem.Create(miMCP);
+  miMCPRevoke.Caption := 'Revoke AI access';
+  miMCPRevoke.OnClick := @OnMCPRevokeClick;
+  miMCPUndo := TMenuItem.Create(miMCP);
+  miMCPUndo.Caption := 'Undo AI changes...';
+  miMCPUndo.OnClick := @OnMCPUndoClick;
+  miMCP.AddSeparator;
+  miMCP.Add(miMCPAllow);
+  miMCP.Add(miMCPRevoke);
+  miMCP.Add(miMCPUndo);
   MainMenu1.Items.Insert(MainMenu1.Items.Count - 1, miMCP);
   miStaticPE := TMenuItem.Create(MainMenu1);
   miStaticPE.Caption := 'PE Analyzer';
@@ -6155,13 +6232,17 @@ begin
   RageStatus.Parent := Self;
   RageStatus.Align := alBottom;
   RageStatus.SimplePanel := False;
+  RageStatus.Panels.Add.Width := 220;
+  RageStatus.Panels.Add.Width := 350;
   RageStatus.Panels.Add.Width := 320;
-  RageStatus.Panels.Add.Width := 300;
-  RageStatus.Panels.Add.Width := 320;
+  RageStatus.OnMouseDown := @RageStatusMouseDown;
   RageStatus.Visible := AppSettings.GetBool('appearance.show_status_bar');
 
   RegisterPaletteCommand('Open dashboard', @PalDashboard);
   RegisterPaletteCommand('Open RageEngine settings', @PalSettings);
+  RegisterPaletteCommand('Allow AI access on this process', @PalAllowAI);
+  RegisterPaletteCommand('Revoke AI access', @PalRevokeAI);
+  RegisterPaletteCommand('Undo AI changes', @PalUndoAI);
   RegisterPaletteCommand('Open MCP Manager', @PalManager);
   RegisterPaletteCommand('Start or stop MCP server', @PalToggleMCP);
   RegisterPaletteCommand('Copy MCP config to clipboard', @PalCopyConfig);
@@ -7942,6 +8023,9 @@ var
 
 
 begin
+  // before anything is torn down: no request may still be running
+  StopMCPServer;
+
   if SyncSymbols and (processid<>0) then
     SyncSymbolsNow;
 
@@ -8724,6 +8808,18 @@ begin
 
   end;
 
+  //only offer the tutorials that are actually there
+  miTutorial.Visible:=fileexists(cheatenginedir+{$ifdef altname}'rtmtutorial-i386.exe'{$else}'Tutorial-i386.exe'{$endif}) or
+    fileexists(cheatenginedir+{$ifdef altname}'rtmtutorial-i386.cepack'{$else}'Tutorial-i386.cepack'{$endif});
+  miTutorial64.Visible:=fileexists(cheatenginedir+{$ifdef altname}'rtmtutorial-x86_64.exe'{$else}'Tutorial-x86_64.exe'{$endif});
+  MenuItem15.Visible:=fileexists(cheatenginedir+'gtutorial-'+{$ifdef cpu32}'i386'{$else}'x86_64'{$endif}+'.exe') or
+    fileexists(ExtractFilePath(ExtractFileDir(application.ExeName))+'tutorial\graphical\gtutorial-'+{$ifdef cpu32}'i386'{$else}'x86_64'{$endif}+'.exe');
+  {$ifdef darwin}
+  miTutorial.Visible:=false;
+  miTutorial64.Visible:=true;
+  MenuItem15.Visible:=false;
+  {$endif}
+
   if reg.ValueExists('First Time User') then
     firsttime := reg.ReadBool('First Time User')
   else
@@ -8745,7 +8841,8 @@ begin
     end;
 
 
-    if messagedlg(rsTryTutorial, mtConfirmation, [mbYes, mbNo], 0) = mrYes then
+    if {$ifdef cpu32}miTutorial{$else}miTutorial64{$endif}.Visible and
+       (messagedlg(rsTryTutorial, mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
     {$ifdef darwin}
       miTutorial64.click;
     {$else}
@@ -8939,36 +9036,37 @@ begin
   panel6.clientheight:=cbPauseWhileScanning.top+cbPauseWhileScanning.height+2;
   gbScanOptions.ClientHeight:=panel6.top+panel6.height+2;
 
-  fromaddress.font.name:='Courier';
-  toaddress.font.name:='Courier';
+  fromaddress.font.name:=RageMonoFont;
+  toaddress.font.name:=RageMonoFont;
   i:=GetFontData(font.Handle).Height;
   fromaddress.Font.Height:=i;
   toaddress.Font.Height:=i;
 
+  foundlistColors.NormalValueColor:=rtText;
+  foundlistColors.ChangedValueColor:=rtDanger;
+  foundlistColors.StaticColor:=rtSuccess;
+  foundlistColors.DynamicColor:=rtText;
+  foundlistColors.CompareToHeaderColor:=rtSuccess;
+  showStaticAsStatic:=true;
+  Foundlist3.Font.Height:=i;
+
   if Reg.OpenKey('\Software\'+strCheatEngine+'\FoundList'+darkmodestring, false) then
   begin
-    if reg.ValueExists('FoundList.NormalValueColor') then foundlistcolors.NormalValueColor:=reg.ReadInteger('FoundList.NormalValueColor');
-    if reg.ValueExists('FoundList.ChangedValueColor') then foundlistcolors.ChangedValueColor:=reg.ReadInteger('FoundList.ChangedValueColor');
-    if reg.ValueExists('FoundList.StaticColor') then foundlistcolors.StaticColor:=reg.ReadInteger('FoundList.StaticColor');
-    if reg.ValueExists('FoundList.DynamicColor') then foundlistcolors.DynamicColor:=reg.ReadInteger('FoundList.DynamicColor');
-    if reg.ValueExists('FoundList.BackgroundColor') then foundlist3.color:=reg.ReadInteger('FoundList.BackgroundColor');
-    if reg.ValueExists('FoundList.CompareToHeaderColor') then foundlistcolors.compareToHeadercolor:=reg.ReadInteger('FoundList.CompareToHeaderColor');
+    // colours saved by an older palette are ignored; fonts and choices are kept
+    if RagePaletteCurrent(reg) then
+    begin
+      if reg.ValueExists('FoundList.NormalValueColor') then foundlistcolors.NormalValueColor:=reg.ReadInteger('FoundList.NormalValueColor');
+      if reg.ValueExists('FoundList.ChangedValueColor') then foundlistcolors.ChangedValueColor:=reg.ReadInteger('FoundList.ChangedValueColor');
+      if reg.ValueExists('FoundList.StaticColor') then foundlistcolors.StaticColor:=reg.ReadInteger('FoundList.StaticColor');
+      if reg.ValueExists('FoundList.DynamicColor') then foundlistcolors.DynamicColor:=reg.ReadInteger('FoundList.DynamicColor');
+      if reg.ValueExists('FoundList.BackgroundColor') then foundlist3.color:=reg.ReadInteger('FoundList.BackgroundColor');
+      if reg.ValueExists('FoundList.CompareToHeaderColor') then foundlistcolors.compareToHeadercolor:=reg.ReadInteger('FoundList.CompareToHeaderColor');
+    end;
     if reg.ValueExists('FoundList.ShowStaticAsStatic') then showStaticAsStatic:=reg.ReadBool('FoundList.ShowStaticAsStatic');
     if reg.ValueExists('FoundList.OverrideFontSize') then AddressListOverrideFontSize:=reg.ReadBool('FoundList.OverrideFontSize');
 
     LoadFontFromRegistry(foundlist3.font,reg);
     if not AddressListOverrideFontSize then Foundlist3.Font.Height:=i;
-  end
-  else
-  begin
-    foundlistColors.NormalValueColor:=clWindowtext;
-    foundlistColors.ChangedValueColor:=clRed;
-    foundlistColors.StaticColor:=clGreen;
-    foundlistColors.DynamicColor:=clWindowtext;
-    foundlistColors.CompareToHeaderColor:=clGreen;
-
-    showStaticAsStatic:=true;
-    Foundlist3.Font.Height:=i;
   end;
   freeandnil(reg);
 
@@ -9021,52 +9119,17 @@ begin
 
   vartype.Constraints.MinWidth:=i;
 
-  i:=foundlist3.width;
-  if undoscan.visible and (undoscan.left<btnNextScan.Left+btnNextScan.Width) then
-  begin
-    j:=(btnNextScan.Left+btnNextScan.Width)-undoscan.left;
-    i:=foundlist3.width-j;
-  end;
-
   pnlFloat.Visible:=true;
   panel9.Constraints.MinWidth:=panel9.Width;
   pnlFloat.Visible:=false;
 
-
-
-  pnlScanOptions.Constraints.MinHeight:=gbScanOptions.Top-panel9.top;
   panel10.Constraints.MinWidth:=max(panel14.Width, panel10.Width);
-
   pnlScanValueOptions.Constraints.MinHeight:=rbBit.Height+rbDec.height;
   pnlScanValueOptions.Constraints.MinWidth:=max(rbDec.width, rbBit.width);
 
-  if i>pnlScanValueOptions.left then
-    i:=pnlScanValueOptions.left-4;
+  RageArrangeMainForm(self);
 
-  if i>lblValueType.left then
-    i:=lblValueType.left-4;
-
-  if i>gbScanOptions.left then
-    i:=gbScanOptions.left-4;
-
-  if i+speedbutton3.Width>gbScanOptions.left then
-    dec(i, (i+speedbutton3.Width)-gbScanOptions.left)
-  else
-  begin
-    gbScanOptions.AnchorSideLeft.Control:=speedbutton3;
-    gbScanOptions.AnchorSideLeft.Side:=asrRight;
-    gbScanOptions.Anchors:=gbScanOptions.Anchors+[akLeft];
-  end;
-
-  if i<0 then
-  begin
-    clientwidth:=clientwidth+(-i);
-    foundlist3.width:=1;
-  end
-  else
-    foundlist3.width:=i;
-
-
+  pnlScanOptions.Constraints.MinHeight:=gbScanOptions.Top-panel9.top;
 
   if speedbutton2.top<btnMemoryView.Top then
     foundlist3.AnchorSideBottom.Control:=speedbutton2;
@@ -9109,7 +9172,9 @@ begin
 
     if foundlist3.clientWidth<i then
       width:=width+(i-foundlist3.clientWidth);
-
+    // a first start: wide enough for the result list's four column headers
+    if clientwidth<RageScale(760) then
+      clientwidth:=RageScale(760);
     i:=panel5.Height+splitter1.height+addresslist.headers.Height+btnNewScan.Height*4;
     if clientheight<i then
       clientheight:=i;
@@ -10710,6 +10775,7 @@ procedure TMainForm.MemScanStart(sender: TObject);
 begin
   foundlist.Deinitialize; //unlock file handles
   cleanupPreviousResults;
+  RageScanning(self, true);
 end;
 
 procedure TMainForm.MemScanDone(sender: TObject);
@@ -10801,6 +10867,7 @@ begin
 
 
   ProgressBar.Position := 0;
+  RageScanning(self, false);
   UpdateFoundlisttimer.Enabled := True;
 
   Scantype.ItemIndex := lastscantype;
@@ -11563,6 +11630,7 @@ begin
     panel5.Constraints.MinHeight := gbScanOptions.top + gbScanOptions.Height + max(speedbutton2.Height, btnAddAddressManually.height ) + 10;
     gbScanOptions.OnChangeBounds:=@gbScanOptionsChangeBounds;
   end;
+  RageSizeMinHeight(self);
 
   boundsupdater.enabled:=false;
 end;

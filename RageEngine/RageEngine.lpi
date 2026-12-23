@@ -13,8 +13,8 @@
       <UseXPManifest Value="True"/>
       <XPManifest>
         <DpiAware Value="True"/>
-        <TextName Value="Cheat Engine"/>
-        <TextDesc Value="Scripting language and tools"/>
+        <TextName Value="RageEngine"/>
+        <TextDesc Value="RageEngine memory scanner and debugger"/>
       </XPManifest>
     </General>
     <i18n>

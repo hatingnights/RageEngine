@@ -139,7 +139,7 @@ type
 
 implementation
 
-uses MemoryBrowserFormUnit, MainUnit, ProcessHandlerUnit;
+uses MemoryBrowserFormUnit, MainUnit, ProcessHandlerUnit, {$ifdef windows}ragemsgbox{$endif};
 
 {$R *.lfm}
 

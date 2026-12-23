@@ -34,7 +34,7 @@ uses
   windows,
   {$endif}
   Classes, SysUtils, ComCtrls, Controls, StdCtrls,  MemoryRecordUnit,
-  Graphics, LCLType, betterControls;
+  Graphics, LCLType, betterControls, ragetheme;
 
 type
   TAddressListEditor=class(TCustomEdit)
@@ -211,7 +211,7 @@ begin
 
 
   self.font:=owner.Font;
-  self.Font.Color:=clred;
+  self.Font.Color:=rtText;
 
   updateposition(left);
 

@@ -604,7 +604,11 @@ function LaunchDotNetInterface()
   end
  
   dllname="DotNetInterface.dll"     --it's an "Any CPU" library    
- 
+  if not fileExists(getAutorunPath()..libfolder..pathsep..dllname) then
+    local msg='Component not included: the .NET interface ('..dllname..') is not shipped with RageEngine, so these .NET features are unavailable.'
+    if inMainThread() then messageDialog(msg, mtInformation, mbOK) else print(msg) end
+    return
+  end
   
   --create a pipe and duplicate it's handle to the target process
   local serverpipe=createPipe('cedotnetpipe_pid'..getOpenedProcessID(), 256*1024,1024)    

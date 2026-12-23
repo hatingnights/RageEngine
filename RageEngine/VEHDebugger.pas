@@ -66,7 +66,7 @@ type
 implementation
 
 {$ifdef windows}
-uses ProcessHandlerUnit, Globals, dialogs, mainunit2;
+uses ProcessHandlerUnit, Globals, dialogs, mainunit2, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsErrorWhileTryingToCreateTheConfigurationStructure = 'Error while trying '

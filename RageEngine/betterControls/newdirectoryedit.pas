@@ -18,7 +18,7 @@ type
 
 implementation
 
-uses betterControls;
+uses betterControls, ragetheme, ragenc;
 
 
 procedure TNewDirectoryEdit.ChildHandlesCreated;
@@ -30,7 +30,8 @@ begin
     SetWindowTheme(handle, 'CFD', nil);
 
     //font.color:=ColorSet.FontColor;
-    color:=ColorSet.TextBackground;
+    color:=rtBgInput;
+    RageFlatFrame(handle, rfField);
   end;
 end;
 

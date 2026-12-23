@@ -11,7 +11,7 @@ uses
   {$ifdef windows}
   windows,shellapi,
   {$endif}LCLIntf, Messages, SysUtils, Classes, Graphics, Controls, Forms,
-  Dialogs, StdCtrls, ExtCtrls, LResources, vmxfunctions, NewKernelHandler, betterControls;
+  Dialogs, StdCtrls, ExtCtrls, LResources, vmxfunctions, NewKernelHandler, betterControls, ragetheme;
 
 type
 
@@ -105,11 +105,8 @@ end;
 
 procedure TAbout.FormCreate(Sender: TObject);
 begin
-  if ShouldAppsUseDarkMode then
-  begin
-    label8.font.color:=clTeal;
-    label9.font.color:=clTeal;
-  end;
+  label8.font.color:=rtInfo;
+  label9.font.color:=rtInfo;
 end;
 
 procedure TAbout.FormShow(Sender: TObject);
@@ -118,8 +115,12 @@ var
     i: integer;
     rs: TResourceStream;
     logopic: tpicture;
+    logomark: TBitmap;
 begin
   groupbox1.Caption:=cenamewithversion;
+  Button1.BorderSpacing.Right:=RageScale(10);
+  Button1.BorderSpacing.Bottom:=RageScale(10);
+  Button1.Constraints.MinWidth:=RageScale(72);
 
 
   i:=GetFontData(font.Handle).Height;
@@ -127,11 +128,6 @@ begin
   Label9.Font.Height:=i;
 
 
-  if panel4.top<label1.top+label1.height then
-  begin
-    panel4.AnchorSideTop.control:=label1;
-    panel4.AnchorSideTop.side:=asrBottom;
-  end;
 
   if panel4.top+panel4.height>image1.Top+image1.height then
     label10.AnchorSideTop.Control:=panel4;
@@ -139,8 +135,15 @@ begin
   UpdateDBVMStatus;
 
   image1.Stretch:=false;
-  image1.Picture.Bitmap.SetSize(256,256);
-  DrawRageLogo(image1.Picture.Bitmap.Canvas,256);
+  // a fresh picture: drawing into the one stored in the form left traces of it
+  logomark:=TBitmap.Create;
+  try
+    logomark.SetSize(256,256);
+    DrawRageLogo(logomark.Canvas,256);
+    image1.Picture.Assign(logomark);
+  finally
+    logomark.Free;
+  end;
   image1.Proportional:=true;
   image1.Stretch:=true;
 
@@ -266,7 +269,7 @@ begin
 
   if (dbvm_version>0) then
   begin
-    lblDBVM.Font.Color:=clLime;
+    lblDBVM.Font.Color:=rtSuccess;
 
     memfree:=dbvm_getMemory(pages);
     dmemfree:=memfree;
@@ -282,7 +285,7 @@ begin
 
     if supportsdbvm then
     begin
-      lblDBVM.Font.Color:=clGreen;
+      lblDBVM.Font.Color:=rtSuccess;
       lbldbvm.caption:=rsYourSystemSupportsDBVM;
       lbldbvm.Hint:=rsThisMeansThatYouReCurrentlyNotRunningDbvm;
       lbldbvm.ShowHint:=true;
@@ -290,7 +293,7 @@ begin
     end
     else
     begin
-      lblDBVM.Font.Color:=clRed;
+      lblDBVM.Font.Color:=rtDanger;
       lbldbvm.caption:=rsYourSystemDOESNOTSupportDBVM;
       lbldbvm.Hint:=rsThisMeansThatYouWillNeedANewCpuIntelToBeAbleToUseT;
       lbldbvm.ShowHint:=true;

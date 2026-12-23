@@ -13,13 +13,21 @@ type
     procedure DrawItem(var msg: TMessage); message WM_DRAWITEM;
   protected
     procedure CreateParams(var Params: TCreateParams); override;
+    procedure InitializeWnd; override;
   public
   end;
 
 
 implementation
 
-uses Graphics, betterControls;
+uses Graphics, betterControls, ragetabs;
+
+procedure TNewPageControl.InitializeWnd;
+begin
+  inherited InitializeWnd;
+  if ShouldAppsUseDarkMode then
+    RageFlatTabs(self);
+end;
 
 procedure TNewPageControl.DrawItem(var msg: TMessage);
 var

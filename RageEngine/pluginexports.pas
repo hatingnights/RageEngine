@@ -135,7 +135,7 @@ implementation
 uses MainUnit,MainUnit2, AdvancedOptionsUnit, Assemblerunit,disassembler,
      frmModifyRegistersUnit, formsettingsunit, symbolhandler,frmautoinjectunit,
      {$ifdef windows}manualModuleLoader,{$endif} MemoryRecordUnit, MemoryBrowserFormUnit,
-     ProcessHandlerUnit, ProcessList, BreakpointTypeDef;
+     ProcessHandlerUnit, ProcessList, BreakpointTypeDef, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsLoadModuleFailed = 'LoadModule failed';

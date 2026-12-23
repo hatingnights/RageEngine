@@ -9,7 +9,7 @@ procedure ShowStaticPEAnalyzer;
 implementation
 
 uses Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, Dialogs,
-  fpjson, peanalyzer, betterControls;
+  fpjson, peanalyzer, betterControls, ragetheme;
 
 type
   TStaticPEForm = class(TForm)
@@ -29,31 +29,37 @@ begin
   inherited CreateNew(AOwner);
   Caption := 'RageEngine | PE Analyzer';
   Position := poScreenCenter;
-  Width := 850;
-  Height := 620;
-  Constraints.MinWidth := 420;
-  Constraints.MinHeight := 320;
+  Width := RageScale(850);
+  Height := RageScale(620);
+  Constraints.MinWidth := RageScale(420);
+  Constraints.MinHeight := RageScale(320);
   Bar := TPanel.Create(Self);
   Bar.Parent := Self;
   Bar.Align := alTop;
-  Bar.Height := 56;
+  Bar.Height := RageScale(52);
   Bar.BevelOuter := bvNone;
   OpenButton := TButton.Create(Self);
   OpenButton.Parent := Bar;
-  OpenButton.SetBounds(12, 12, 132, 32);
+  OpenButton.SetBounds(RageScale(12), RageScale(12), RageScale(128), RageScale(28));
   OpenButton.Caption := 'Open PE file';
+  OpenButton.Primary := True;
   OpenButton.OnClick := @OpenFile;
   ExportButton := TButton.Create(Self);
   ExportButton.Parent := Bar;
-  ExportButton.SetBounds(156, 12, 132, 32);
+  ExportButton.SetBounds(RageScale(148), RageScale(12), RageScale(128), RageScale(28));
   ExportButton.Caption := 'Export JSON';
   ExportButton.OnClick := @ExportReport;
   Report := TMemo.Create(Self);
   Report.Parent := Self;
   Report.Align := alClient;
+  Report.BorderSpacing.Left := RageScale(12);
+  Report.BorderSpacing.Right := RageScale(12);
+  Report.BorderSpacing.Bottom := RageScale(12);
   Report.ReadOnly := True;
   Report.ScrollBars := ssBoth;
   Report.WordWrap := False;
+  Report.Font.Name := RageMonoFont;
+  Report.Font.Size := 10;
 end;
 
 procedure TStaticPEForm.OpenFile(Sender: TObject);

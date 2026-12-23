@@ -197,7 +197,7 @@ uses foundcodeunit, DebugHelper, MemoryBrowserFormUnit, frmThreadlistunit,
      networkInterface, networkInterfaceApi, ProcessHandlerUnit, globals,
      UnexpectedExceptionsHelper, frmcodefilterunit, frmBranchMapperUnit, LuaHandler,
      LazLogger, Dialogs, vmxfunctions, DebuggerInterface, DBVMDebuggerInterface,
-     formChangedAddresses, iptnative, commonTypeDefs, GDBServerDebuggerInterface;
+     formChangedAddresses, iptnative, commonTypeDefs, GDBServerDebuggerInterface, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsDebugHandleAccessViolationDebugEventNow = 'Debug HandleAccessViolationDebugEvent now';

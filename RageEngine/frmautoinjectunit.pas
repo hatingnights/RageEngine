@@ -409,7 +409,7 @@ procedure ReloadAllAutoInjectHighlighters;
 implementation
 
 
-uses frmAAEditPrefsUnit,MainUnit,memorybrowserformunit,APIhooktemplatesettingsfrm,
+uses frmAAEditPrefsUnit,MainUnit,memorybrowserformunit,APIhooktemplatesettingsfrm, newSynEdit, ragetheme,
   Globals, Parsers, MemoryQuery, {$ifdef windows}GnuAssembler,{$endif} LuaCaller, SynEditTypes, CEFuncProc,
   StrUtils, types, ComCtrls, LResources, NewKernelHandler, MainUnit2, Assemblerunit,
   autoassembler,  registry, luahandler, memscan, foundlisthelper, ProcessHandlerUnit,
@@ -2783,11 +2783,7 @@ begin
 
   assemblescreen.OnChange:=assemblescreenchange;
 
-  assemblescreen.Color:=colorset.TextBackground;
-  assemblescreen.Font.color:=colorset.FontColor;
-  assemblescreen.Gutter.Color:=clBtnFace;
-  assemblescreen.Gutter.LineNumberPart.MarkupInfo.Background:=clBtnFace;
-  assemblescreen.Gutter.SeparatorPart.MarkupInfo.Background:=clBtnFace;
+  RageStyleEditor(assemblescreen);
 
 
 
@@ -3586,6 +3582,7 @@ begin
   if frmHighlighterEditor.showmodal=mrok then
   begin
     LuaHighlighter.SaveToRegistry(HKEY_CURRENT_USER, '\Software\'+strCheatEngine+'\Lua Highlighter'+darkmodestring);
+    RageStampPaletteKey('\Software\'+strCheatEngine+'\Lua Highlighter'+darkmodestring);
     reloadHighlighterSettings;
     ReloadAllLuaEngineHighlighters;
   end;
@@ -3604,6 +3601,7 @@ begin
   if frmHighlighterEditor.showmodal=mrok then
   begin
     AAHighlighter.SaveToRegistry(HKEY_CURRENT_USER, '\Software\'+strCheatEngine+'\AA Highlighter'+darkmodestring);
+    RageStampPaletteKey('\Software\'+strCheatEngine+'\AA Highlighter'+darkmodestring);
     ReloadAllAutoInjectHighlighters;
   end;
 
@@ -3621,6 +3619,7 @@ begin
   if frmHighlighterEditor.showmodal=mrok then
   begin
     CPPHighlighter.SaveToRegistry(HKEY_CURRENT_USER, '\Software\'+strCheatEngine+'\CPP Highlighter'+darkmodestring);
+    RageStampPaletteKey('\Software\'+strCheatEngine+'\CPP Highlighter'+darkmodestring);
     ReloadAllAutoInjectHighlighters;
   end;
 

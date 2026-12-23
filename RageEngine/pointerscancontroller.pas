@@ -452,7 +452,7 @@ type
 
 implementation
 
-uses PointerscanNetworkCommands, ValueFinder, ProcessHandlerUnit, Parsers;
+uses PointerscanNetworkCommands, ValueFinder, ProcessHandlerUnit, Parsers, psresumeconfig, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsFailureCopyingTargetProcessMemory = 'Failure copying target process memory';
@@ -5344,73 +5344,48 @@ end;
 
 procedure TPointerscanController.terminateAndSaveState;
 {
-Save config data that isn't saved with the scandata file:
-
-maxlevel: dword
-structsize: dword; //sz
-totalpathsevaluated: qword
-compressedptr: byte;  //boolean
-unalligned: byte; //boolen
-noloop: byte; //boolean
-muststartwithbase; byte //boolean
-LimitToMaxOffsetsPerNode: byte //boolean
-onlyOneStaticInPath: byte; //boolean
-instantrescan: byte //boolean (not really needed, but it's a nice padding)
-mustEndWithSpecificOffset: byte; //boolean ( ^ ^ )
-mustEndWithSpecificOffsetMaxDeviation: dword;
-maxoffsetspernode: integer;
-basestart: qword;
-basestop: qword;
-
-
-mustendwithoffsetlistlength: integer
-mustendwithoffsetlist[]: dword*mustendwithoffsetlistlength
-
-
-
-instantrescancount: integer;
-instantrescanentry []: record[] [
-  filenamelength: integer
-  filename: char[filenamelength] //full path
-  address: qword
-]
+Save config data that isn't saved with the scandata file (layout: see psresumeconfig)
 }
 var
   i: integer;
   s: tfilestream;
-
+  config: TPSResumeConfig;
 begin
-  s:=tfilestream.create(filename+'.resume.config', fmcreate);
+  config:=Default(TPSResumeConfig);
+  config.maxlevel:=maxlevel;
+  config.structsize:=sz;
+  config.totalpathsevaluated:=totalpathsevaluated;
+  config.compressedptr:=compressedptr;
+  config.unalligned:=unalligned;
+  config.staticonly:=staticonly;
+  config.noloop:=noLoop;
+  config.mustStartWithBase:=muststartwithbase;
+  config.limitToMaxOffsetsPerNode:=LimitToMaxOffsetsPerNode;
+  config.onlyOneStaticInPath:=onlyOneStaticInPath;
+  config.instantrescan:=instantrescan;
+  config.mustEndWithSpecificOffset:=mustEndWithSpecificOffset;
+  config.mustEndWithSpecificOffsetMaxDeviation:=mustEndWithSpecificOffsetMaxDeviation;
+  config.maxOffsetsPerNode:=maxoffsetspernode;
+  config.basestart:=basestart;
+  config.basestop:=basestop;
 
-  s.WriteDWord(maxlevel);
-  s.WriteDWord(sz);
-  s.WriteQWord(totalpathsevaluated);
-  s.writebyte(ifthen(compressedptr,1,0));
-  s.writebyte(ifthen(unalligned,1,0));
-  s.Writebyte(ifthen(staticonly,1,0));
-  s.writebyte(ifthen(noLoop,1,0));
-  s.writebyte(ifthen(muststartwithbase,1,0));
-  s.writebyte(ifthen(LimitToMaxOffsetsPerNode,1,0));
-  s.writebyte(ifthen(onlyOneStaticInPath,1,0));
-  s.writebyte(ifthen(instantrescan,1,0));
-  s.writebyte(ifthen(mustEndWithSpecificOffset,1,0));
-  s.WriteDword(mustEndWithSpecificOffsetMaxDeviation);
-  s.WriteDWord(maxoffsetspernode);
-  s.WriteQWord(basestart);
-  s.WriteQWord(basestop);
-
-  s.WriteDWord(length(mustendwithoffsetlist));
+  setlength(config.mustEndWithOffsetList, length(mustendwithoffsetlist));
   for i:=0 to length(mustendwithoffsetlist)-1 do
-     s.WriteDword(mustendwithoffsetlist[i]);
+    config.mustEndWithOffsetList[i]:=mustendwithoffsetlist[i];
 
-  s.WriteDword(length(instantrescanfiles));
+  setlength(config.rescanfiles, length(instantrescanfiles));
   for i:=0 to length(instantrescanfiles)-1 do
   begin
-    s.WriteAnsiString(instantrescanfiles[i].filename);
-    s.WriteQWord(instantrescanfiles[i].address);
+    config.rescanfiles[i].filename:=instantrescanfiles[i].filename;
+    config.rescanfiles[i].address:=instantrescanfiles[i].address;
   end;
 
-  s.free;
+  s:=tfilestream.create(filename+'.resume.config', fmcreate);
+  try
+    WriteResumeConfig(s, config);
+  finally
+    s.free;
+  end;
 
   savestate:=true;
   terminate;

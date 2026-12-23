@@ -18,21 +18,14 @@ type
 
 implementation
 
-uses windows, betterControls, newGroupBox;
+uses windows, betterControls, ragechoice;
 
- 
+
 procedure TNewCheckGroup.ChildHandlesCreated;
 begin
   inherited ChildHandlesCreated;
   if ShouldAppsUseDarkMode() then
-  begin
-
-    if OriginalGroupBoxHandler=0 then
-      OriginalGroupBoxHandler:=SetWindowLongPtr(handle, GWLP_WNDPROC, UINT_PTR(@GroupBoxSubClass))
-    else
-      SetWindowLongPtr(handle, GWLP_WNDPROC, UINT_PTR(@GroupBoxSubClass));
-  end;
-
+    RageChoiceGroup(self);
 end;
 
 

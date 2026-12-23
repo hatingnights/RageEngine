@@ -18,7 +18,7 @@ uses
   DBK32functions, commonTypeDefs, MemFuncs, AvgLvlTree, Math, FileMapping,
   syncobjs, CEFuncProc, registry, NewKernelHandler, LazFileUtils, disassembler,
   strutils, Clipbrd, lua, lualib, lauxlib, luaform, LuaClass, frmUltimapUnit,
-  genericHotkey, Contnrs, maps, betterControls, DPIHelper;
+  genericHotkey, Contnrs, maps, betterControls, ragetheme, DPIHelper;
 
 
 const
@@ -2485,7 +2485,7 @@ begin
     rsRecording:
     begin
       label1.Caption:=rsRecording2;
-      panel1.color:=clRed;
+      panel1.color:=rtDanger; panel1.font.color:=rtOnAccent;
 
       if rbLogToFolder.checked then
       begin
@@ -2497,13 +2497,13 @@ begin
     rsStopped:
     begin
       label1.Caption:=rsPaused;
-      panel1.Color:=clGreen;
+      panel1.Color:=rtSuccess; panel1.font.color:=rtOnAccent;
     end;
 
     rsProcessing:
     begin
       label1.Caption:=rsProcessingData;
-      panel1.color:=$ff9900;
+      panel1.color:=rtWarning; panel1.font.color:=rtOnAccent;
     end;
   end;
 
@@ -3271,6 +3271,8 @@ var
   cpuid14_1: TCPUIDResult;
   d: boolean;
 begin
+  Panel1.Color:=rtSuccess;
+  Label1.Font.Color:=rtOnAccent;
   OutputDebugString('Ultimap 2 window created');
   regiontree:=TAvgLvlTree.CreateObjectCompare(@RegionCompare);
   regiontreeMREW:=TMultiReadExclusiveWriteSynchronizer.Create;
@@ -3948,7 +3950,7 @@ begin
 
     edtFlushInterval.Font.Color:=clDefault;
   except
-    edtFlushInterval.Font.Color:=clRed;
+    edtFlushInterval.Font.Color:=rtDanger;
   end;
 end;
 
@@ -3958,7 +3960,7 @@ begin
     maxfilesize:=strtoint(edtMaxFilesize.Text)*4096*4096;
     edtMaxFilesize.Font.Color:=clDefault;
   except
-    edtMaxFilesize.Font.Color:=clRed;
+    edtMaxFilesize.Font.Color:=rtDanger;
   end;
 end;
 

@@ -287,8 +287,6 @@ object frmUltimap2: TfrmUltimap2
         BorderSpacing.Bottom = 2
         ClientHeight = 64
         ClientWidth = 64
-        Color = clGreen
-        ParentColor = False
         TabOrder = 0
         object Label1: TLabel
           AnchorSideLeft.Control = Panel1

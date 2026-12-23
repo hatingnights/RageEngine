@@ -748,7 +748,7 @@ var
   
 implementation
 
-uses Valuechange, MainUnit, debugeventhandler, findwindowunit,
+uses ragetheme, Valuechange, MainUnit, debugeventhandler, findwindowunit,
   frmstacktraceunit, frmBreakThreadUnit, FormDebugStringsUnit,
   frmDissectWindowUnit, frmEnumerateDLLsUnit, frmThreadlistunit,
   formmemoryregionsunit, frmHeapsUnit, frmFindstaticsUnit,
@@ -2632,6 +2632,7 @@ begin
     if reg.OpenKey('\Software\'+strCheatEngine+'\Disassemblerview '+inttostr(screen.PixelsPerInch)+darkmodestring+'\',true) then
     begin
       reg.{$ifdef windows}WriteBinaryData{$else}WriteString{$endif}('colors', {$ifndef windows}bintohexs({$endif}disassemblerview.colors, sizeof(disassemblerview.colors)){$ifndef windows}){$endif};
+      RageStampPalette(reg);
 
       reg.WriteInteger('AccessedRegisterColor', integer(fAccessedRegisterColor));
       reg.WriteInteger('ChangedRegisterColor', integer(fChangedRegisterColor));
@@ -2661,6 +2662,7 @@ begin
     if reg.openkey('\Software\'+strCheatEngine+'\Hexview'+darkmodestring,true) then
     begin
       reg.{$ifdef windows}WriteBinaryData{$else}WriteString{$endif}('colors', {$ifndef windows}bintohexs({$endif}hexview.colors, sizeof(hexview.colors)){$ifndef windows}){$endif};
+      RageStampPalette(reg);
       reg.WriteInteger('SeperaterColor', hexview.fseperatorColor);
       reg.WriteInteger('CursorColor', hexview.fcursorcolor);
       reg.WriteInteger('TopLineColor', hexview.ftoplinecolor);
@@ -2694,17 +2696,20 @@ begin
   begin
     autosize:=false;
     w:=0;
-    addressSize:=canvas.TextWidth('XXXXXXXXXXXXXXXX  ');  //address
+    canvas.font:=disassemblerview.font;   // the columns are measured with the font they show
+    addressSize:=canvas.TextWidth('XXXXXXXXXXXXXXXXXXXXXXXX  ');  //address
     byteSize:=canvas.TextWidth('XX XX XX XX XX XX XX XX '); ///bytes
-    opcodeSize:=canvas.TextWidth('XXXX     XXX,[XXXXXXXXXXXXXXXX+XXX*X]          ');
+    opcodeSize:=canvas.TextWidth('XXXX     XXX,[XXXXXXXXXXXXXXXX+XXX*X]  ');
     disassemblerview.setheaderWidth(0,addressSize);
     disassemblerview.setheaderWidth(1,byteSize);
     disassemblerview.setheaderWidth(2,opcodeSize);
 
     lineheight:=canvas.TextHeight('jxZyYqQ');
+    canvas.font:=font;
 
 
-    width:=max(mainform.width, addressSize+byteSize+opcodeSize+2*addressSize);
+    width:=max(mainform.width, addressSize+byteSize+opcodeSize+addressSize);
+    registerview.width:=max(registerview.width, RageScale(250));  // registers and flags side by side
     height:=ScaleY(600,96);
 
     panel1.height:= clientheight div 2;
@@ -2791,6 +2796,7 @@ var x: array of integer;
   f: TFont;
   i: integer;
   c: tcolor;
+  oldpalette: boolean;
 begin
 
 
@@ -2822,7 +2828,7 @@ begin
 
 
   scrollbox1.Font:=mainform.font;
-  scrollbox1.Font.name:='Courier New';
+  scrollbox1.Font.name:=RageMonoFont;
   scrollbox1.Font.Size:=13;
 
 
@@ -2834,6 +2840,12 @@ begin
 
   disassemblerview:=TDisassemblerview.Create(self);
   disassemblerview.font:=mainform.font;
+  // code reads in columns: a fixed-width font, unless the person chose their own
+  if not cereg.readBool('Override Default Font') then
+  begin
+    disassemblerview.font.name:=RageMonoFont;
+    disassemblerview.font.size:=10;
+  end;
   disassemblerview.Align:=alClient;
   disassemblerview.Parent:=panel5;
   disassemblerview.PopupMenu:=debuggerpopup;
@@ -2871,7 +2883,8 @@ begin
 
     if reg.OpenKey('\Software\'+strCheatEngine+'\Disassemblerview '+inttostr(screen.PixelsPerInch)+darkmodestring+'\',false) then
     begin
-      if reg.ValueExists('colors') then
+      oldpalette:=not RagePaletteCurrent(reg);
+      if (not oldpalette) and reg.ValueExists('colors') then
       begin
         {$ifdef windows}
         reg.ReadBinaryData('colors', disassemblerview.colors, sizeof(disassemblerview.colors));
@@ -2881,19 +2894,19 @@ begin
       end;
 
 
-      if reg.ValueExists('AccessedRegisterColor') then
+      if (not oldpalette) and reg.ValueExists('AccessedRegisterColor') then
         fAccessedRegisterColor:=tcolor(reg.ReadInteger('AccessedRegisterColor'));
 
-      if reg.ValueExists('ChangedRegisterColor') then
+      if (not oldpalette) and reg.ValueExists('ChangedRegisterColor') then
         fChangedRegisterColor:=tcolor(reg.ReadInteger('ChangedRegisterColor'));
 
-      if reg.ValueExists('jlCallColor') then
+      if (not oldpalette) and reg.ValueExists('jlCallColor') then
         disassemblerview.jlCallColor:=tcolor(reg.ReadInteger('jlCallColor'));
 
-      if reg.ValueExists('jlUnconditionalJumpColor') then
+      if (not oldpalette) and reg.ValueExists('jlUnconditionalJumpColor') then
         disassemblerview.jlUnconditionalJumpColor:=tcolor(reg.ReadInteger('jlUnconditionalJumpColor'));
 
-      if reg.ValueExists('jlConditionalJumpColor') then
+      if (not oldpalette) and reg.ValueExists('jlConditionalJumpColor') then
         disassemblerview.jlConditionalJumpColor:=tcolor(reg.ReadInteger('jlConditionalJumpColor'));
 
       if reg.ValueExists('spaceAboveLines') then
@@ -2926,7 +2939,8 @@ begin
 
     if reg.openkey('\Software\'+strCheatEngine+'\Hexview'+darkmodestring,true) then
     begin
-      if reg.ValueExists('colors') then
+      oldpalette:=not RagePaletteCurrent(reg);
+      if (not oldpalette) and reg.ValueExists('colors') then
       begin
         {$ifdef windows}
         reg.ReadBinaryData('colors', hexview.colors, sizeof(hexview.colors));
@@ -2935,10 +2949,10 @@ begin
         {$endif}
       end;
 
-      if reg.ValueExists('SeperaterColor') then  hexview.fseperatorColor:=reg.ReadInteger('SeperaterColor');
-      if reg.ValueExists('CursorColor') then  hexview.fcursorcolor:=reg.ReadInteger('CursorColor');
-      if reg.ValueExists('TopLineColor') then  hexview.ftoplinecolor:=reg.ReadInteger('TopLineColor');
-      if reg.ValueExists('FadeColor') then  hexview.ffadeColor:=reg.ReadInteger('FadeColor');
+      if (not oldpalette) and reg.ValueExists('SeperaterColor') then  hexview.fseperatorColor:=reg.ReadInteger('SeperaterColor');
+      if (not oldpalette) and reg.ValueExists('CursorColor') then  hexview.fcursorcolor:=reg.ReadInteger('CursorColor');
+      if (not oldpalette) and reg.ValueExists('TopLineColor') then  hexview.ftoplinecolor:=reg.ReadInteger('TopLineColor');
+      if (not oldpalette) and reg.ValueExists('FadeColor') then  hexview.ffadeColor:=reg.ReadInteger('FadeColor');
     end;
 
 
@@ -2979,7 +2993,7 @@ begin
   memoryaddress:=$00400000;
   memorylabelcount:=0;
 
-  Highlightcolor:=clHighlight;
+  Highlightcolor:=rtBgSelected;
 
   disassemblerHistory:=TStringList.create;
   memorybrowserHistory:=TStringList.create;
@@ -3050,25 +3064,20 @@ begin
   miChangeProtectionRWE.visible:=false;
   {$endif}
 
-  if ShouldAppsUseDarkMode() then
-  begin
-    fAccessedRegisterColor:=clBlue;
-    fChangedRegisterColor:=clred;
-  end
-  else
-  begin
-    fAccessedRegisterColor:=clAqua;
-    fChangedRegisterColor:=clred;
-  end;
+  fAccessedRegisterColor:=rtBgAccessed;
+  fChangedRegisterColor:=rtDanger;
 
-  lblRegisters.font.color:=clWindowtext;
-  sRegisters.pen.color:=clWindowtext;
+  lblRegisters.font.color:=rtTextMuted;
+  sRegisters.pen.color:=rtBorder;
+  sRegisters.brush.color:=rtBorder;
 
-  lblFlags.font.color:=clWindowtext;
-  sFlags.pen.color:=clWindowtext;
+  lblFlags.font.color:=rtTextMuted;
+  sFlags.pen.color:=rtBorder;
+  sFlags.brush.color:=rtBorder;
 
-  lblSpecial.font.color:=clWindowtext;
-  sSpecial.Pen.color:=clWindowtext;
+  lblSpecial.font.color:=rtTextMuted;
+  sSpecial.Pen.color:=rtBorder;
+  sSpecial.brush.color:=rtBorder;
 
 
 end;
@@ -5858,7 +5867,7 @@ procedure TMemoryBrowser.showDebugPaneltimertimer(sender: tobject);
 begin
   showdebugpaneltimer.enabled:=false;
   showDebugPanels:=true;
-  registerview.ClientWidth:=lblFlags.left+lblFlags.width+16+scrollbox1.VertScrollBar.Size;
+  registerview.ClientWidth:=max(lblFlags.left+lblFlags.width, pnlFlags.left+pnlFlags.width)+RageScale(16)+scrollbox1.VertScrollBar.Size;
   scrollbox1.HorzScrollBar.Visible:=false;
   scrollbox1.Invalidate;
 end;
@@ -6101,7 +6110,7 @@ begin
         l.Caption:=temp;
       end
       else
-        l.Font.Color:=clWindowText;
+        l.Font.Color:=rtText;
     end;
   end;
 
@@ -6118,7 +6127,7 @@ begin
         l.Caption:=temp;
       end
       else
-        l.Font.Color:=clWindowText;
+        l.Font.Color:=rtText;
     end;
   end;
 
@@ -6135,7 +6144,7 @@ begin
         l.Caption:=temp;
       end
       else
-        l.Font.Color:=clWindowText;
+        l.Font.Color:=rtText;
     end;
   end;
 

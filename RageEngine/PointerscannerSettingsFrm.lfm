@@ -24,7 +24,7 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     Top = 43
     Width = 124
     Anchors = [akTop, akRight]
-    BorderSpacing.Right = 3
+    BorderSpacing.Right = 16
     ItemHeight = 15
     ItemIndex = 0
     Items.Strings = (
@@ -44,11 +44,13 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     Top = 0
     Width = 418
     AutoSize = True
-    BorderSpacing.Left = 8
+    BorderSpacing.Left = 16
     BevelOuter = bvNone
     ClientHeight = 23
     ClientWidth = 418
     TabOrder = 1
+    BorderSpacing.Top = 12
+    BorderSpacing.Right = 16
     object rbFindAddress: TRadioButton
       AnchorSideLeft.Control = Panel2
       AnchorSideTop.Control = Panel2
@@ -99,7 +101,7 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     Hint = 'Use this if you have created a pointermap on a system that runs the game, but you wish to do the scan on another system (or multiple systems).'#13#10'Checking this option will open a dialog where you can select the pointermap'
     Top = 24
     Width = 137
-    BorderSpacing.Top = 1
+    BorderSpacing.Top = 8
     Caption = 'Use saved pointermap'
     OnChange = cbUseLoadedPointermapChange
     ParentShowHint = False
@@ -115,7 +117,7 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     Hint = 'When ticked you can add other pointermaps which will be used to verify that the pointers it finds are correct. You will have to fill in the correct address for each pointermap you provide.'#13#10'Note: expect at least the size of the game itself in memory for every pointermap used'#13#10
     Top = 65
     Width = 274
-    BorderSpacing.Top = 1
+    BorderSpacing.Top = 8
     Caption = 'Compare results with other saved pointermap(s)'
     OnChange = cbCompareToOtherPointermapsChange
     ParentShowHint = False
@@ -130,7 +132,7 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     Height = 19
     Top = 88
     Width = 146
-    BorderSpacing.Top = 4
+    BorderSpacing.Top = 6
     Caption = 'Show advanced options'
     OnChange = cbShowAdvancedOptionsChange
     TabOrder = 4
@@ -144,15 +146,14 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     Top = 108
     Width = 672
     AutoSize = True
-    BorderSpacing.Top = 1
+    BorderSpacing.Top = 8
     BevelOuter = bvNone
     BorderStyle = bsSingle
     ClientHeight = 214
     ClientWidth = 668
-    Color = clWindow
-    ParentColor = False
     TabOrder = 5
     Visible = False
+    BorderSpacing.Right = 16
     object Panel4: TPanel
       AnchorSideLeft.Control = Panel3
       AnchorSideTop.Control = Panel3
@@ -570,6 +571,7 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     OnDrawItem = cbAddressDrawItem
     Style = csOwnerDrawEditableFixed
     TabOrder = 6
+    BorderSpacing.Top = 4
   end
   object Panel1: TPanel
     AnchorSideLeft.Control = Owner
@@ -581,8 +583,7 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     Top = 445
     Width = 335
     AutoSize = True
-    BorderSpacing.Top = 8
-    BorderSpacing.Bottom = 4
+    BorderSpacing.Top = 12
     BevelOuter = bvNone
     ClientHeight = 86
     ClientWidth = 335
@@ -651,24 +652,6 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
         Caption = 'Maximum offset value:'
         ParentColor = False
       end
-      object btnOk: TButton
-        AnchorSideTop.Control = editStructsize
-        AnchorSideTop.Side = asrBottom
-        AnchorSideRight.Control = Panel8
-        AnchorSideRight.Side = asrBottom
-        Left = 108
-        Height = 25
-        Top = 61
-        Width = 75
-        Anchors = [akTop, akRight]
-        AutoSize = True
-        BorderSpacing.Top = 5
-        Caption = 'OK'
-        Constraints.MinWidth = 75
-        Default = True
-        OnClick = btnOkClick
-        TabOrder = 2
-      end
     end
     object Panel7: TPanel
       AnchorSideLeft.Control = Panel8
@@ -733,27 +716,10 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
         Width = 86
         Anchors = [akTop, akLeft, akRight]
         BorderSpacing.Left = 4
-        BorderSpacing.Top = 10
+        BorderSpacing.Top = 12
         Constraints.MinWidth = 80
         TabOrder = 1
         Text = '7'
-      end
-      object btnCancel: TButton
-        AnchorSideLeft.Control = Panel7
-        AnchorSideTop.Control = editMaxLevel
-        AnchorSideTop.Side = asrBottom
-        AnchorSideRight.Side = asrBottom
-        Left = 0
-        Height = 25
-        Top = 61
-        Width = 75
-        AutoSize = True
-        BorderSpacing.Top = 5
-        Cancel = True
-        Caption = 'Cancel'
-        Constraints.MinWidth = 75
-        ModalResult = 2
-        TabOrder = 2
       end
     end
   end
@@ -770,6 +736,8 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
     ClientHeight = 111
     ClientWidth = 597
     TabOrder = 8
+    BorderSpacing.Top = 8
+    BorderSpacing.Right = 16
     object Panel10: TPanel
       Left = 0
       Height = 111
@@ -1009,6 +977,47 @@ object frmPointerScannerSettings: TfrmPointerScannerSettings
         TabOrder = 3
       end
     end
+  end
+  object btnOk: TButton
+    AnchorSideTop.Control = Panel1
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Control = btnCancel
+    Left = 108
+    Height = 25
+    Top = 61
+    Width = 75
+    Anchors = [akTop, akRight]
+    AutoSize = True
+    BorderSpacing.Top = 12
+    Caption = 'OK'
+    Constraints.MinWidth = 88
+    Default = True
+    OnClick = btnOkClick
+    TabOrder = 9
+    BorderSpacing.Right = 8
+    BorderSpacing.Bottom = 14
+    Constraints.MinHeight = 28
+  end
+  object btnCancel: TButton
+    AnchorSideTop.Control = Panel1
+    AnchorSideTop.Side = asrBottom
+    AnchorSideRight.Side = asrBottom
+    Left = 0
+    Height = 25
+    Top = 61
+    Width = 75
+    AutoSize = True
+    BorderSpacing.Top = 12
+    Cancel = True
+    Caption = 'Cancel'
+    Constraints.MinWidth = 88
+    ModalResult = 2
+    TabOrder = 10
+    AnchorSideRight.Control = Owner
+    BorderSpacing.Right = 16
+    BorderSpacing.Bottom = 14
+    Anchors = [akTop, akRight]
+    Constraints.MinHeight = 28
   end
   object odLoadPointermap: TOpenDialog
     DefaultExt = '.scandata'

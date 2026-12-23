@@ -16,7 +16,7 @@ uses
   windows,
   {$endif}
   Classes, SysUtils, FileUtil, LResources, Forms, Controls, Graphics, Dialogs,
-  ComCtrls, StdCtrls, ExtCtrls, registry, fontSaveLoadRegistry, betterControls;
+  ComCtrls, StdCtrls, ExtCtrls, registry, fontSaveLoadRegistry, betterControls, ragetheme;
 
 type
 
@@ -300,6 +300,7 @@ begin
     if Reg.OpenKey('\Software\'+strCheatEngine+'\DissectData',true) then
     begin
 
+      RageStampPalette(reg);
       reg.WriteInteger('Default Color',defaultText);
       reg.WriteInteger('Match Color',equalText);
       reg.WriteInteger('No Match Color',differentText);
@@ -377,17 +378,29 @@ begin
   //def colors
 
   maxautoexpandlevel:=1;
-  defaultText:=clWindowText;
-  equalText:=clGreen;
-  differentText:=clRed;
-  groupequalText:=clBlue;
-  groupDifferentText:=$640064;
+  defaultText:=rtText;
+  equalText:=rtSuccess;
+  differentText:=rtDanger;
+  groupequalText:=rtInfo;
+  groupDifferentText:=rtWarning;
 
-  selecteddefaultText:=InvertColor(defaultText);
-  selectedequalText:=InvertColor(equalText);
-  selecteddifferentText:=InvertColor(differentText);
-  selectedgroupequalText:=InvertColor(groupequalText);
-  selectedgroupDifferentText:=InvertColor(groupDifferentText);
+  // the selection is a tint of the background: the same colours stay readable on it
+  if RageDark then
+  begin
+    selecteddefaultText:=defaultText;
+    selectedequalText:=equalText;
+    selecteddifferentText:=differentText;
+    selectedgroupequalText:=groupequalText;
+    selectedgroupDifferentText:=groupDifferentText;
+  end
+  else
+  begin
+    selecteddefaultText:=InvertColor(defaultText);
+    selectedequalText:=InvertColor(equalText);
+    selecteddifferentText:=InvertColor(differentText);
+    selectedgroupequalText:=InvertColor(groupequalText);
+    selectedgroupDifferentText:=InvertColor(groupDifferentText);
+  end;
 
 
   reg:=tregistry.create;
@@ -395,6 +408,9 @@ begin
     Reg.RootKey := HKEY_CURRENT_USER;
     if Reg.OpenKey('\Software\'+strCheatEngine+'\DissectData',false) then
     begin
+      // colours saved by an older palette are ignored; choices are kept
+      if RagePaletteCurrent(reg) then
+      begin
       if reg.ValueExists('Default Color') then defaultText:=reg.ReadInteger('Default Color');
       if reg.ValueExists('Match Color') then equalText:=reg.ReadInteger('Match Color');
       if reg.ValueExists('No Match Color') then differentText:=reg.ReadInteger('No Match Color');
@@ -406,6 +422,7 @@ begin
       if reg.ValueExists('Selected No Match Color') then selecteddifferentText:=reg.ReadInteger('Selected No Match Color');
       if reg.ValueExists('Selected All Match Color Same') then selectedgroupequalText:=reg.ReadInteger('Selected All Match Color Same');
       if reg.ValueExists('Selected All Match Color Diff') then selectedgroupDifferentText:=reg.ReadInteger('Selected All Match Color Diff');
+      end;
 
       if reg.ValueExists('Autocreate') then cbAutoCreate.Checked:=reg.ReadBool('Autocreate');
       if reg.ValueExists('Autocreate Size') then edtAutostructsize.text:=inttostr(reg.ReadInteger('Autocreate Size'));

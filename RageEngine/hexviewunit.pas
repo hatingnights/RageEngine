@@ -313,7 +313,7 @@ implementation
 
 {$IFNDEF STANDALONEHV}
 uses formsettingsunit, Valuechange, MainUnit, ProcessHandlerUnit, parsers,
-  StructuresFrm2, MemoryBrowserFormUnit, BreakpointTypeDef, globals, DBK32functions;
+  StructuresFrm2, MemoryBrowserFormUnit, BreakpointTypeDef, globals, DBK32functions, ragetheme;
 {$ENDIF}
 
 resourcestring
@@ -496,17 +496,8 @@ function THexView.CalculateGradientColor(Percentage: single; MaxColor, MinColor:
 {
 Calculates the color between MaxColor and MinColor
 }
-var newred, newgreen, newblue: dword;
-c1,c2: TColor;
 begin
-  c2:=ColorToRGB(MaxColor);
-  c1:=ColorToRGB(MinColor);
-
-  newred:=trunc((graphics.Red(c1)*(1-(percentage/100))+graphics.Red(c2)*(percentage/100)));
-  newgreen:=trunc((graphics.Green(c1)*(1-(percentage/100))+graphics.Green(c2)*(percentage/100)));
-  newblue:=trunc((graphics.blue(c1)*(1-(percentage/100))+graphics.Blue(c2)*(percentage/100)));
-
-  result:=RGBToColor(newred, newGreen, newBlue);
+  result:=RageBlend(MinColor, MaxColor, max(0, min(255, trunc(percentage*255/100))));
 end;
 
 procedure THexView.setCharEncoding(newce: TCharEncoding);
@@ -3239,7 +3230,7 @@ begin
   if loadCEFreeTypeFonts then
   begin
     FTFont:=TFreeTypeFont.Create;
-    FTFont.Name:='Courier New';
+    FTFont.Name:=RageMonoFont;
     //FTFont.Hinted:=false; //only for bold
     //FTFont.SizeInPoints:=12;
     //FTFont.Style:=[ftsBold];
@@ -3287,7 +3278,7 @@ begin
   if fHexFont.Height>-13 then
     fHexFont.Height:=-13;
 
-  fHexFont.Name:='Courier New';
+  fHexFont.Name:=RageMonoFont;
   fHexFont.Style:=[];
 
   statusbar:=TStatusBar.Create(self);
@@ -3301,7 +3292,7 @@ begin
   p.Text:='Selection: <none>';
   p.Width:=clientwidth+9000;
 
-  statusbar.font.color:=clWindowtext;
+  statusbar.font.color:=rtTextMuted;
   //statusbar.simpletext:='Selection: <none>';
 
 
@@ -3349,31 +3340,31 @@ begin
   end;
 
 
-  colors[hcsNormal].backgroundcolor:=clBtnFace;
-  colors[hcsNormal].fontcolor:=clWindowtext;
+  colors[hcsNormal].backgroundcolor:=rtBgInput;
+  colors[hcsNormal].fontcolor:=rtText;
 
-  colors[hcsStatic].backgroundcolor:=clBtnFace;
-  colors[hcsStatic].fontcolor:=clGreen;
+  colors[hcsStatic].backgroundcolor:=rtBgInput;
+  colors[hcsStatic].fontcolor:=rtHexStatic;
 
-  colors[hcsHighlighted].backgroundcolor:=clBtnFace;
-  colors[hcsHighlighted].fontcolor:=clRed;
+  colors[hcsHighlighted].backgroundcolor:=rtBgInput;
+  colors[hcsHighlighted].fontcolor:=rtDanger;
 
-  colors[hcsEditing].backgroundcolor:=clHighlight;
-  colors[hcsEditing].fontcolor:=clHighlighttext;
+  colors[hcsEditing].backgroundcolor:=rtBgSelected;
+  colors[hcsEditing].fontcolor:=rtTextSelected;
 
-  colors[hcsSecondaryEditing].backgroundcolor:=clYellow;
-  colors[hcsSecondaryEditing].fontcolor:=clWindowtext;
+  colors[hcsSecondaryEditing].backgroundcolor:=rtBgSecondary;
+  colors[hcsSecondaryEditing].fontcolor:=rtText;
 
-  colors[hcsBreakpoint].backgroundcolor:=clGreen;
-  colors[hcsBreakpoint].fontcolor:=clBlack;
+  colors[hcsBreakpoint].backgroundcolor:=rtBgBreakpoint;
+  colors[hcsBreakpoint].fontcolor:=rtTextOnBreakpoint;
 
-  colors[hcsDifferent].backgroundcolor:=clBlue;
-  colors[hcsDifferent].fontcolor:=clYellow;
+  colors[hcsDifferent].backgroundcolor:=rtBgDifferent;
+  colors[hcsDifferent].fontcolor:=rtTextDifferent;
 
-  seperatorColor:=clYellow;
-  cursorColor:=clRed;
-  toplinecolor:=clWindowtext;
-  fadeColor:=clRed;
+  seperatorColor:=rtHexSeparator;
+  cursorColor:=rtHexCursor;
+  toplinecolor:=rtTextMuted;
+  fadeColor:=rtBgChanged;
 
   update;
 end;

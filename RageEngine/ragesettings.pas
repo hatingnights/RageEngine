@@ -44,6 +44,7 @@ type
   private
     FValues: TStringList;
     FPath: string;
+    function ReadSettingsFile(const APath: string; out Err: string): Boolean;
   public
     LastReport: TLoadReport;
     constructor Create(const APath: string);
@@ -73,6 +74,14 @@ type
 
 function DefaultSettingsPath: string;
 function SettingsDefCount: Integer;
+{ Settings that let AI clients in without asking: the person switches them on by hand, with a
+  confirmation; a file that is imported never does. }
+function IsGuardedSetting(const Key: string): Boolean;
+{ The second one only means something with the first one on. }
+procedure NormalizeGuarded(Pending: TStrings);
+{ Puts an imported file's values into the pending ones of the dialog. Returns how many guarded
+  settings it would have switched on and left as they were. }
+function MergeImported(Imported: TRageSettings; Pending: TStrings): Integer;
 
 var
   AppSettings: TRageSettings = nil;
@@ -98,13 +107,17 @@ end;
 procedure RegisterDefs;
 begin
   Def('general.show_dashboard', 'General', 'Show the dashboard at startup',
-    'Opens the RageEngine dashboard when the program starts.', skBool, 'true', 0, 0, '', False);
+    'Opens the RageEngine dashboard when the program starts.', skBool, 'false', 0, 0, '', False);
   Def('appearance.show_status_bar', 'Appearance', 'Show the status bar',
     'Process and MCP state at the bottom of the main window.', skBool, 'true', 0, 0, '', False);
   Def('mcp.port', 'MCP', 'MCP server port',
     'Loopback port of the MCP endpoint. Applied the next time the server starts.', skInt, '18337', 1024, 65535, '', True);
   Def('mcp.autostart', 'MCP', 'Start the MCP server at launch',
     'The server always starts read-only; permissions are never remembered.', skBool, 'false', 0, 0, '', False);
+  Def('mcp.auto_approve', 'MCP', 'Auto-approve AI access requests',
+    'Grants requests without asking, except "script". Protected processes stay refused.', skBool, 'false', 0, 0, '', False);
+  Def('mcp.auto_approve_script', 'MCP', 'Also auto-approve script (Lua: full access to this PC)',
+    'Then any client with the token gets full access to this PC without asking.', skBool, 'false', 0, 0, '', False);
   Def('security.max_request_kib', 'Security', 'Maximum request size (KiB)',
     'Larger MCP requests are rejected with HTTP 413.', skInt, '1024', 16, 4096, '', False);
   Def('security.confirm_grants', 'Security', 'Confirm before granting permissions',
@@ -122,6 +135,33 @@ end;
 function SettingsDefCount: Integer;
 begin
   Result := Length(Defs);
+end;
+
+function IsGuardedSetting(const Key: string): Boolean;
+begin
+  Result := (Key = 'mcp.auto_approve') or (Key = 'mcp.auto_approve_script');
+end;
+
+procedure NormalizeGuarded(Pending: TStrings);
+begin
+  if Pending.Values['mcp.auto_approve'] <> 'true' then Pending.Values['mcp.auto_approve_script'] := 'false';
+end;
+
+function MergeImported(Imported: TRageSettings; Pending: TStrings): Integer;
+var
+  I: Integer;
+  Key: string;
+begin
+  Result := 0;
+  for I := 0 to Imported.Count - 1 do
+  begin
+    Key := Imported.DefAt(I).Key;
+    if IsGuardedSetting(Key) and (Imported.GetStr(Key) = 'true') and (Pending.Values[Key] <> 'true') then
+      Inc(Result)
+    else
+      Pending.Values[Key] := Imported.GetStr(Key);
+  end;
+  NormalizeGuarded(Pending);
 end;
 
 function DefaultSettingsPath: string;
@@ -394,6 +434,21 @@ begin
 end;
 
 function TRageSettings.LoadFromFile(const APath: string; out Err: string): Boolean;
+begin
+  // runs while the program starts: a locked or unreadable file must leave the defaults, not stop it
+  try
+    Result := ReadSettingsFile(APath, Err);
+  except
+    on E: Exception do
+    begin
+      Result := False;
+      Err := 'Cannot read the settings file: ' + E.Message;
+      LastReport.Note := Err;
+    end;
+  end;
+end;
+
+function TRageSettings.ReadSettingsFile(const APath: string; out Err: string): Boolean;
 var
   FS: TFileStream;
   Data: TJSONData;

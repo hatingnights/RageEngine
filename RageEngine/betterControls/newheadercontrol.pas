@@ -22,7 +22,7 @@ type
 
 implementation
 
-uses betterControls, Graphics;
+uses betterControls, ragetheme, Graphics;
 
 procedure TNewHeaderControl.Paint;
 var r: trect;
@@ -39,17 +39,17 @@ begin
 
     if r.left>clientwidth-1 then r.left:=clientwidth-1;   //for the last border
 
-    canvas.brush.color:=colorset.TextBackground;
-    canvas.pen.color:=colorset.ButtonBorderColor;
+    canvas.brush.color:=rtBgRaised;
     canvas.FillRect(r);
-    canvas.Rectangle(r);
+    canvas.brush.color:=rtBorder;
+    canvas.FillRect(r.left, r.bottom-1, r.right, r.bottom);
   end;
 
 end;
 
 procedure TNewHeaderControl.PaintSection(Index: Integer);
 var
-  ARect: TRect;
+  ARect, r2: TRect;
   Section: THeaderSection;
   ts: TTextStyle;
 begin
@@ -68,20 +68,28 @@ begin
     arect.Right:=section.Right;
 
     case section.State of
-      hsNormal: canvas.brush.color:=colorset.TextBackground;
-      hsHot: canvas.brush.color:=incColor(colorset.TextBackground,16);
-      hsPressed: canvas.brush.color:=incColor(colorset.TextBackground,32);
+      hsNormal: canvas.brush.color:=rtBgRaised;
+      hsHot: canvas.brush.color:=rtBgHover;
+      hsPressed: canvas.brush.color:=rtBgInput;
     end;
-
-    canvas.pen.color:=colorset.ButtonBorderColor;
     canvas.FillRect(arect);
-    canvas.Rectangle(arect);
 
+    canvas.brush.color:=rtBorder;
+    canvas.FillRect(arect.right-1, arect.top+RageScale(4), arect.right, arect.bottom-RageScale(4));
+    canvas.FillRect(arect.left, arect.bottom-1, arect.right, arect.bottom);
+
+    canvas.brush.style:=bsClear;
+    canvas.font.color:=rtTextMuted;
     ts:=canvas.TextStyle;
     ts.Alignment:=section.Alignment;
     ts.Layout:=tlCenter;
-    canvas.TextRect(arect,arect.left+2,0,section.Text,ts);
-
+    ts.Opaque:=false;
+    ts.EndEllipsis:=true;
+    r2:=arect;
+    inc(r2.left, RageScale(4));
+    dec(r2.right, RageScale(1));
+    canvas.TextRect(r2,r2.left,0,section.Text,ts);
+    canvas.brush.style:=bsSolid;
 
 
   end

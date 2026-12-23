@@ -7,7 +7,7 @@ interface
 
 uses
   windows, Classes, SysUtils, FileUtil, Forms, Controls, Graphics, Dialogs,
-  StdCtrls, ExtCtrls, betterControls;
+  StdCtrls, ExtCtrls, betterControls, ragetheme;
 
 type
 
@@ -181,7 +181,7 @@ begin
     if dbvm_version>0 then
     begin
       cpulabels[i].caption:=rsLoaded+inttostr(dbvm_version and $ffffff);
-      cpulabels[i].font.color:=clGreen;
+      cpulabels[i].font.color:=rtSuccess;
       cpulabels[i].tag:=-1;
     end
     else

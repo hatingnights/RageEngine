@@ -5,7 +5,7 @@ unit addressedit;
 interface
 
 uses
-  Classes, SysUtils, StdCtrls, Graphics, betterControls;
+  Classes, SysUtils, StdCtrls, Graphics, betterControls, ragetheme;
 
 
 type
@@ -65,7 +65,7 @@ end;
 constructor TAddressEdit.Create(AOwner: TComponent);
 begin
   inherited create(AOwner);
-  fInvalidColor:=clRed;
+  fInvalidColor:=rtDanger;
   fValidColor:=clWindowtext;
 end;
 

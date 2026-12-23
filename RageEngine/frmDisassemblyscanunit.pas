@@ -80,7 +80,7 @@ type
 implementation
 
 
-uses MemoryBrowserFormUnit, ProcessHandlerUnit;
+uses MemoryBrowserFormUnit, ProcessHandlerUnit, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsDone = 'Done';

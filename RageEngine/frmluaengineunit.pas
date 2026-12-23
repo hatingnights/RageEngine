@@ -146,7 +146,7 @@ implementation
 
 { TfrmLuaEngine }
 
-uses LuaClass, SynPluginMultiCaret, SynEditTypes, globals, DPIHelper, frmSyntaxHighlighterEditor,
+uses LuaClass, SynPluginMultiCaret, SynEditTypes, globals, DPIHelper, frmSyntaxHighlighterEditor, newSynEdit, ragetheme,
   frmautoinjectunit, mainunit2, TypInfo;
 
 resourcestring
@@ -1393,13 +1393,8 @@ begin
   multicaret.DefaultColumnSelectMode:=mcmCancelOnCaretMove;
 
   //set the default colors
-  mscript.Color:=colorset.TextBackground;
-  mscript.Font.color:=colorset.FontColor;
-  mscript.Gutter.Color:=clBtnFace;
-  mscript.Gutter.LineNumberPart.MarkupInfo.Background:=clBtnFace;
-  mscript.Gutter.SeparatorPart.MarkupInfo.Background:=clBtnFace;
-
-  mscript.LineHighlightColor.Background:=ColorToRGB(mscript.Color) xor $212121;
+  RageStyleEditor(mscript);
+  scLuaCompleter.SelectedColor:=rtBgSelected;
 
 
   fq:=mscript.Font.Quality;
@@ -1550,6 +1545,7 @@ begin
   if frmHighlighterEditor.showmodal=mrok then
   begin
     synhighlighter.SaveToRegistry(HKEY_CURRENT_USER, '\Software\'+strCheatEngine+'\Lua Highlighter'+darkmodestring);
+    RageStampPaletteKey('\Software\'+strCheatEngine+'\Lua Highlighter'+darkmodestring);
     ReloadAllAutoInjectHighlighters; //AA uses lua too
     ReloadAllLuaEngineHighlighters;
   end;

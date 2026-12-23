@@ -9,10 +9,11 @@ uses
 
   {$endif}
   first,
+  ragetreefix,  // before any thread uses an AVL tree
   {$IFDEF UNIX}{$IFDEF UseCThreads}
   cthreads,
   {$ENDIF}{$ENDIF}
-  Interfaces, {CEInterfaces,} // this includes the LCL widgetset
+  ragewidgetset, {CEInterfaces,} // the LCL widgetset (Interfaces) with our message boxes
   {$ifdef darwin}
   //
   macport, macportdefines,coresymbolication, macexceptiondebuggerinterface,
@@ -291,8 +292,7 @@ var
   noautorun: boolean;
 
 begin
-  Application.Title:='Cheat Engine 7.5';
- //'Cheat Engine 7.3';
+  Application.Title:='RageEngine';
   {$ifdef darwin}
   macPortFixRegPath;
   {$endif}

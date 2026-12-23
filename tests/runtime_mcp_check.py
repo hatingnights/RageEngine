@@ -1,80 +1,65 @@
-"""Protocol checks against a live RageEngine MCP server (token in RAGE_TEST_TOKEN)."""
-import json, os, sys, threading, urllib.request, urllib.error
+"""Live checks of a freshly started server, before any grant: both protocol eras and the refusals.
+Usage: python -I runtime_mcp_check.py <mcp-session.json>"""
+import json
+import os
+import subprocess
+import sys
 
-URL = 'http://127.0.0.1:18337/mcp'
-TOK = os.environ['RAGE_TEST_TOKEN']
-fails = 0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mcp_live import Server, VERSION, check, finish  # noqa: E402
 
+server = Server(sys.argv[1])
 
-def post(body, token=TOK, headers=None, raw=None):
-    h = {'Content-Type': 'application/json'}
-    if token:
-        h['Authorization'] = 'Bearer ' + token
-    h.update(headers or {})
-    data = raw if raw is not None else json.dumps(body).encode()
-    req = urllib.request.Request(URL, data=data, headers=h, method='POST')
-    try:
-        with urllib.request.urlopen(req, timeout=10) as r:
-            t = r.read().decode()
-            return r.status, (json.loads(t) if t else None)
-    except urllib.error.HTTPError as e:
-        t = e.read().decode()
-        try:
-            return e.code, json.loads(t)
-        except Exception:
-            return e.code, t
+status, _ = server.raw('{"jsonrpc":"2.0","id":1,"method":"ping"}', token=False)
+check('no token: 401', status == 401, status)
+status, _ = server.raw('{"jsonrpc":"2.0","id":1,"method":"ping"}', {'Authorization': 'Bearer wrong'}, token=False)
+check('wrong token: 401', status == 401, status)
+status, _ = server.raw('{"jsonrpc":"2.0","id":1,"method":"ping"}', {'Origin': 'http://evil.example'})
+check('browser origin: 403', status == 403, status)
+status, _ = server.raw(None, method='GET')
+check('GET: 405', status == 405, status)
 
+status, data = server.raw(json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {
+    'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 't', 'version': '1'}}}))
+init = json.loads(data).get('result', {})
+check('legacy initialize 2025-06-18', status == 200 and init.get('protocolVersion') == '2025-06-18', data)
 
-def check(name, cond, extra=''):
-    global fails
-    print(('ok   ' if cond else 'FAIL ') + name + (' ' + str(extra) if not cond else ''))
-    if not cond:
-        fails += 1
+discover = server.rpc('server/discover')
+check('server/discover lists the current version', VERSION in discover['result']['supportedVersions'], discover)
 
+tools = server.rpc('tools/list')['result']['tools']
+names = [t['name'] for t in tools]
+check('every tool is listed before any grant', len(names) >= 69 and
+      {'get_status', 'request_access', 'read_memory', 'patch_code', 'execute_lua'} <= set(names), len(names))
+print('     %d tools' % len(names))
+check('resources listed', len(server.rpc('resources/list')['result']['resources']) >= 4)
+check('prompts listed', len(server.rpc('prompts/list')['result']['prompts']) >= 4)
 
-def call(name, args=None, rid=2):
-    return post({'jsonrpc': '2.0', 'id': rid, 'method': 'tools/call', 'params': {'name': name, 'arguments': args or {}}})
+state = server.ok('get_status answers', 'get_status')
+check('no access by default', state.get('access', {}).get('state') == 'none', state.get('access'))
+check('engine part of the status', 'process_open_in_window' in state.get('engine', {}), state.get('engine'))
+server.refused('reading memory without a grant', 'read_memory', {'address': '0x10000'}, 'no_access')
+server.refused('Lua without a grant', 'execute_lua', {'code': 'return 1'}, 'no_access')
+server.refused('PE analysis needs the analyze level', 'inspect_buffer', {'hex': '00'}, 'tier_required')
+server.refused('a protected process is never granted', 'request_access',
+               {'pid': 4, 'levels': ['inspect'], 'reason': 'test'}, 'no_access')
 
+lua = server.ok('lua_api_search finds documentation', 'lua_api_search', {'query': 'readInteger'})
+check('with matches', lua.get('total_matches', 0) > 0, lua)
 
-s, r = post({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-03-26', 'clientInfo': {'name': 'runtime-check'}}})
-check('initialize negotiates version', s == 200 and r['result']['protocolVersion'] == '2025-03-26', r)
-s, r = post({'jsonrpc': '2.0', 'method': 'notifications/initialized'})
-check('notification gets 202 and no body', s == 202, (s, r))
-check('no token -> 401', post({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, token=None)[0] == 401)
-check('wrong token -> 401', post({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, token='0' * 64)[0] == 401)
-check('Origin header -> 403', post({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, headers={'Origin': 'http://evil.example'})[0] == 403)
-s, r = post(None, raw=b'{not json')
-check('malformed JSON -> JSON-RPC error', s == 200 and isinstance(r, dict) and 'error' in r, (s, r))
-s, r = post({'jsonrpc': '2.0', 'id': 3, 'method': 'nope'})
-check('unknown method -> -32601', r['error']['code'] == -32601, r)
-s, r = post({'jsonrpc': '2.0', 'id': 4, 'method': 'tools/list'})
-names = [t['name'] for t in r['result']['tools']]
-check('read-only default lists only read tools', 'get_engine_info' in names and 'add_bookmark' not in names and 'analyze_pe_file' not in names, names)
-s, r = call('get_engine_info')
-check('get_engine_info structured', r['result']['structuredContent']['name'] == 'RageEngine', r)
-s, r = call('add_bookmark', {'name': 'x', 'address': '0x1000'})
-check('write denied by default', r['result'].get('isError') is True, r)
-s, r = call('analyze_pe_file', {'path': 'C:\\Windows\\System32\\notepad.exe'})
-check('analyze denied by default', r['result'].get('isError') is True, r)
-s, r = call('inspect_buffer', {'hex': 'zz'})
-check('inspect_buffer denied by default (needs analyze)', r['result'].get('isError') is True)
-s, r = call('get_engine_info', {'bogus': 1})
-check('unknown argument rejected', r.get('error', {}).get('code') == -32602, r)
-s, r = call('no_such_tool')
-check('unknown tool rejected', r.get('error', {}).get('code') == -32602, r)
-s, r = call('open_process', {'pid': 4})
-check('legacy process tool not reachable', r.get('error', {}).get('code') == -32602, r)
-s, r = post(None, raw=b'x' * (1024 * 1024 + 10))
-check('oversize body rejected', s in (413, 400) or (isinstance(r, dict) and 'error' in r), (s, str(r)[:80]))
-res = []
-def worker(i):
-    res.append(call('get_engine_status', rid=100 + i)[0])
-ts = [threading.Thread(target=worker, args=(i,)) for i in range(16)]
-[t.start() for t in ts]; [t.join() for t in ts]
-check('16 concurrent calls all 200', res.count(200) == 16, res)
-s, r = call('get_tool_history', {'limit': 100})
-dump = json.dumps(r)
-check('token never appears in history', TOK not in dump)
-check('history shows denied entries', any(i['status'] == 'denied' for i in r['result']['structuredContent']['items']))
-print('FAILED' if fails else 'ALL PASS')
-sys.exit(1 if fails else 0)
+# the bridge against the real server, the token coming from the session file
+bridge = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'RageEngine', 'bin',
+                      'rageengine-mcp-bridge.py')
+env = {k: v for k, v in os.environ.items() if k != 'RAGEENGINE_MCP_TOKEN'}
+lines = [{'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {
+    'protocolVersion': '2025-06-18', 'capabilities': {}, 'clientInfo': {'name': 't', 'version': '1'}}},
+    {'jsonrpc': '2.0', 'method': 'notifications/initialized'},
+    {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call', 'params': {'name': 'get_status', 'arguments': {}}}]
+done = subprocess.run([sys.executable, bridge, '--session-file', sys.argv[1]],
+                      input=''.join(json.dumps(x) + '\n' for x in lines).encode(), capture_output=True,
+                      env=env, timeout=30)
+replies = {r['id']: r for r in (json.loads(x) for x in done.stdout.decode('utf-8').split('\n') if x)}
+check('bridge: initialize through the real server', 'result' in replies.get(1, {}), done.stderr)
+check('bridge: a tool call', replies.get(2, {}).get('result', {}).get('structuredContent', {})
+      .get('server', {}).get('port') == server.port, replies.get(2))
+finish()

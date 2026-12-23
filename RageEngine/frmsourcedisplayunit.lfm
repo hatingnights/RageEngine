@@ -18,7 +18,7 @@ object frmSourceDisplay: TfrmSourceDisplay
     Width = 715
     Align = alClient
     Font.Height = -13
-    Font.Name = 'Courier New'
+    Font.Name = 'Consolas'
     Font.Pitch = fpFixed
     Font.Quality = fqNonAntialiased
     ParentColor = False
@@ -473,7 +473,6 @@ object frmSourceDisplay: TfrmSourceDisplay
     BracketMatchColor.Style = [fsBold]
     FoldedCodeColor.Background = clNone
     FoldedCodeColor.Foreground = clGray
-    FoldedCodeColor.FrameColor = clGray
     MouseLinkColor.Background = clNone
     MouseLinkColor.Foreground = clBlue
     LineHighlightColor.Background = clNone
@@ -497,8 +496,6 @@ object frmSourceDisplay: TfrmSourceDisplay
       object SynGutterChanges1: TSynGutterChanges
         Width = 4
         MouseActions = <>
-        ModifiedColor = 59900
-        SavedColor = clGreen
       end
       object SynGutterSeparator1: TSynGutterSeparator
         Width = 2

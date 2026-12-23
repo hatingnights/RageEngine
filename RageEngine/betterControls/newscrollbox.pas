@@ -18,7 +18,7 @@ type
 
 implementation
 
-uses betterControls;
+uses betterControls, ragenc;
 
 
 procedure TNewScrollBox.ChildHandlesCreated;
@@ -28,6 +28,7 @@ begin
   begin
     AllowDarkModeForWindow(handle, 1);
     SetWindowTheme(handle, 'Explorer', nil);
+    RageFlatFrame(handle, rfBox);
   end;
 end;
 

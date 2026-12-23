@@ -35,7 +35,6 @@ object frmMemoryAllocHandler: TfrmMemoryAllocHandler
       Width = 406
       BorderSpacing.Top = 5
       Caption = 'Couldn''t find in heap. Found using the Alloc hook. (Not very useful)'
-      Font.Color = clRed
       ParentColor = False
       ParentFont = False
       Visible = False

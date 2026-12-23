@@ -1232,7 +1232,7 @@ begin
   {$ifdef cpu32}
   module:=LoadLibrary({$ifdef standalonetest}'D:\git\cheat-engine\Cheat Engine\bin\'+{$endif}'tcc32-32.dll'); //generates 32-bit code
   if module=0 then
-    notworkingreason:='tcc32-32.dll can not be found';
+    notworkingreason:='component not included: RageEngine does not ship the TCC C compiler (tcc32-32.dll), so {$C}, {$CCODE} and compile() are unavailable';
 
   {$else}
   module:=0;
@@ -1248,7 +1248,7 @@ begin
     module:=loadlibrary(pchar(p));
 
   if module=0 then
-    notworkingreason:=p+' could not be found';
+    notworkingreason:='component not included: RageEngine does not ship the TCC C compiler ('+p+'), so {$C}, {$CCODE} and compile() are unavailable';
   {$endif}
   {$else}
   if target=aarch64 then
@@ -1567,7 +1567,7 @@ begin
   result:=false;
   if not working then
   begin
-    if textlog<>nil then textlog.add('Incorrect tcc library');
+    if textlog<>nil then textlog.add('C compiler unavailable: '+notworkingreason);
     exit(false);
   end;
 
@@ -1613,7 +1613,7 @@ var s: PTCCState;
 begin
   if not working then
   begin
-    if textlog<>nil then textlog.add('Incorrect tcc library:'+notworkingreason);
+    if textlog<>nil then textlog.add('C compiler unavailable: '+notworkingreason);
     exit(false);
   end;
 
@@ -1688,7 +1688,7 @@ begin
   result:=false;
   if not working then
   begin
-    if textlog<>nil then textlog.add('Incorrect tcc library');
+    if textlog<>nil then textlog.add('C compiler unavailable: '+notworkingreason);
     exit(false);
   end;
 
@@ -1761,7 +1761,7 @@ begin
   result:=false;
   if not working then
   begin
-    if textlog<>nil then textlog.add('Incorrect tcc library');
+    if textlog<>nil then textlog.add('C compiler unavailable: '+notworkingreason);
     exit(false);
   end;
 

@@ -12,7 +12,7 @@ procedure ShowDataInspector;
 implementation
 
 uses
-  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, fpjson, mcpcore, betterControls;
+  Classes, SysUtils, Forms, Controls, StdCtrls, ExtCtrls, fpjson, mcpcore, betterControls, ragetheme;
 
 type
   TDataInspectorForm = class(TForm)
@@ -37,22 +37,25 @@ begin
   inherited CreateNew(AOwner);
   Caption := 'RageEngine | Data Inspector';
   Position := poMainFormCenter;
-  Width := 760;
-  Height := 560;
-  Constraints.MinWidth := 520;
-  Constraints.MinHeight := 360;
+  Width := RageScale(760);
+  Height := RageScale(560);
+  Constraints.MinWidth := RageScale(520);
+  Constraints.MinHeight := RageScale(360);
   TopBar := TPanel.Create(Self);
   TopBar.Parent := Self;
   TopBar.Align := alTop;
-  TopBar.Height := 40;
+  TopBar.Height := RageScale(44);
   TopBar.BevelOuter := bvNone;
   L := TLabel.Create(Self);
   L.Parent := TopBar;
-  L.SetBounds(12, 12, 160, 20);
   L.Caption := 'Bytes (hex, up to 64 KiB). Endianness:';
+  L.AnchorParallel(akLeft, RageScale(12), TopBar);
+  L.AnchorVerticalCenterTo(TopBar);
   EndianBox := TComboBox.Create(Self);
   EndianBox.Parent := TopBar;
-  EndianBox.SetBounds(260, 8, 120, 26);
+  EndianBox.Width := RageScale(120);
+  EndianBox.AnchorToNeighbour(akLeft, RageScale(8), L);
+  EndianBox.AnchorVerticalCenterTo(TopBar);
   EndianBox.Style := csDropDownList;
   EndianBox.Items.Add('little');
   EndianBox.Items.Add('big');
@@ -61,23 +64,35 @@ begin
   Bot := TPanel.Create(Self);
   Bot.Parent := Self;
   Bot.Align := alBottom;
-  Bot.Height := 28;
+  Bot.Height := RageScale(32);
   Bot.BevelOuter := bvNone;
   StatusLabel := TLabel.Create(Self);
   StatusLabel.Parent := Bot;
-  StatusLabel.SetBounds(12, 6, 700, 18);
+  StatusLabel.Font.Color := rtTextMuted;
+  StatusLabel.AnchorParallel(akLeft, RageScale(12), Bot);
+  StatusLabel.AnchorVerticalCenterTo(Bot);
   HexMemo := TMemo.Create(Self);
   HexMemo.Parent := Self;
+  HexMemo.Top := TopBar.Height + 1;   // below the bar, not above it
   HexMemo.Align := alTop;
-  HexMemo.Height := 150;
+  HexMemo.Height := RageScale(150);
+  HexMemo.BorderSpacing.Left := RageScale(12);
+  HexMemo.BorderSpacing.Right := RageScale(12);
   HexMemo.ScrollBars := ssVertical;
+  HexMemo.Font.Name := RageMonoFont;
+  HexMemo.Font.Size := 10;
   HexMemo.OnChange := @Changed;
   OutMemo := TMemo.Create(Self);
   OutMemo.Parent := Self;
   OutMemo.Align := alClient;
+  OutMemo.BorderSpacing.Left := RageScale(12);
+  OutMemo.BorderSpacing.Right := RageScale(12);
+  OutMemo.BorderSpacing.Top := RageScale(8);
   OutMemo.ReadOnly := True;
   OutMemo.ScrollBars := ssBoth;
   OutMemo.WordWrap := False;
+  OutMemo.Font.Name := RageMonoFont;
+  OutMemo.Font.Size := 10;
   Recompute;
 end;
 

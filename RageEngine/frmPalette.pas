@@ -19,7 +19,7 @@ procedure ShowPalette;
 implementation
 
 uses
-  Forms, Controls, StdCtrls, LCLType, betterControls;
+  Forms, Controls, StdCtrls, LCLType, betterControls, ragetheme;
 
 type
   TCmd = record
@@ -32,6 +32,7 @@ type
     Edit: TEdit;
     List: TListBox;
     Shown: array of Integer;
+    Chosen: TPaletteProc;   // run by ShowPalette once the palette is gone
     procedure Refilter(Sender: TObject);
     procedure EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure ListDblClick(Sender: TObject);
@@ -56,18 +57,23 @@ begin
   BorderStyle := bsToolWindow;
   Caption := 'Command palette';
   Position := poMainFormCenter;
-  Width := 460;
-  Height := 340;
+  Width := RageScale(480);
+  Height := RageScale(360);
   KeyPreview := True;
   Edit := TEdit.Create(Self);
   Edit.Parent := Self;
   Edit.Align := alTop;
+  Edit.BorderSpacing.Around := RageScale(8);
   Edit.TextHint := 'Type a command';
   Edit.OnChange := @Refilter;
   Edit.OnKeyDown := @EditKeyDown;
   List := TListBox.Create(Self);
   List.Parent := Self;
   List.Align := alClient;
+  List.BorderSpacing.Left := RageScale(8);
+  List.BorderSpacing.Right := RageScale(8);
+  List.BorderSpacing.Bottom := RageScale(8);
+  List.ItemHeight := RageScale(24);
   List.OnDblClick := @ListDblClick;
   Refilter(nil);
   ActiveControl := Edit;
@@ -97,13 +103,11 @@ begin
 end;
 
 procedure TPaletteForm.RunSelected;
-var
-  P: TPaletteProc;
 begin
   if (List.ItemIndex < 0) or (List.ItemIndex > High(Shown)) then Exit;
-  P := Cmds[Shown[List.ItemIndex]].Proc;
-  Close;
-  if Assigned(P) then P();
+  Chosen := Cmds[Shown[List.ItemIndex]].Proc;
+  // on a modal form Close only ends the modal loop after this handler returns
+  ModalResult := mrOk;
 end;
 
 procedure TPaletteForm.EditKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
@@ -124,13 +128,16 @@ end;
 procedure ShowPalette;
 var
   F: TPaletteForm;
+  P: TPaletteProc;
 begin
+  P := nil;
   F := TPaletteForm.Create(nil);
   try
-    F.ShowModal;
+    if F.ShowModal = mrOk then P := F.Chosen;
   finally
     F.Free;
   end;
+  if Assigned(P) then P();
 end;
 
 end.

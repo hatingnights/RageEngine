@@ -284,7 +284,6 @@ object frmStructures2ElementInfo: TfrmStructures2ElementInfo
     Anchors = [akTop, akLeft, akRight]
     BorderSpacing.Right = 20
     BevelOuter = bvNone
-    Color = clWindow
     ParentColor = False
     TabOrder = 10
     OnClick = pnlBackgroundClick

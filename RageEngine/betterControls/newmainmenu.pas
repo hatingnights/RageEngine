@@ -32,41 +32,44 @@ type
 
 implementation
 
-uses betterControls, forms, LCLType;
+uses betterControls, ragetheme, forms, LCLType;
+
+// the brushes live as long as the program: Windows keeps using them
+var
+  barBrush, menuBrush: HBRUSH;
 
 procedure TNewMainMenu.firstshow(sender: TObject);
 var m: Hmenu;
   mi: windows.MENUINFO;
-  c: tcanvas;
   mia: windows.LPCMENUINFO;
-
-
- // mbi: ENUBARINFO ;
-
-  b: TBrush;
 begin
   if ShouldAppsUseDarkMode then
   begin
     m:=GetMenu(TCustomForm(sender).handle);
-   // m:=handle;
 
+    if barBrush=0 then
+    begin
+      barBrush:=CreateSolidBrush(ColorToRGB(rtBgRaised));
+      menuBrush:=CreateSolidBrush(ColorToRGB(rtBgMenu));
+    end;
 
+    // the drop-down menus have the grey Windows draws them with, the bar the theme's own:
+    // first both, then the bar alone
+    FillChar(mi, sizeof(mi), 0);
     mi.cbSize:=sizeof(mi);
     mi.fMask := MIM_BACKGROUND or MIM_APPLYTOSUBMENUS;
-
-    b:=TBrush.Create;
-    b.color:=$2b2b2b;
-
-
-    b.Style:=bsSolid;
-
-    mi.hbrBack:=b.handle; //GetSysColorBrush(DKGRAY_BRUSH); //b.Handle;
+    mi.hbrBack:=menuBrush;
     mia:=@mi;
     if windows.SetMenuInfo(m,mia) then
     begin
+      mi.fMask := MIM_BACKGROUND;
+      mi.hbrBack:=barBrush;
+      windows.SetMenuInfo(m,mia);
+
       AllowDarkModeForWindow(m,1);
 
       SetWindowTheme(m,'',nil);
+      DrawMenuBar(TCustomForm(sender).handle);
     end;
 
   end;
@@ -103,7 +106,11 @@ begin
 
     if result then
     begin
-      acanvas.Brush.color:=$313131;
+      // the item under the mouse or with its menu open is lifted
+      if (odSelected in AState) or (odHotLight in AState) then
+        acanvas.Brush.color:=rtBgHover
+      else
+        acanvas.Brush.color:=rtBgRaised;
 
       lastvisible:=-1;
       for i:=parent.count-1 downto 0 do
@@ -125,8 +132,11 @@ begin
       acanvas.FillRect(arect);
 
 
+      if (odDisabled in AState) or (odGrayed in AState) then
+        acanvas.font.color:=rtTextDisabled
+      else
       if fCustomFontColor=clDefault then
-        acanvas.font.color:=clWhite
+        acanvas.font.color:=rtText
       else
         acanvas.font.color:=fCustomFontColor;
 
@@ -139,12 +149,12 @@ begin
 
     if (not result) and (caption='-') then
     begin
-      acanvas.Brush.color:=$2b2b2b;
+      acanvas.Brush.color:=rtBgMenu;
       acanvas.FillRect(arect);
       ts:=acanvas.TextStyle;
       ts.ShowPrefix:=true;
       acanvas.Brush.Style:=bsSolid;
-      acanvas.pen.color:=clGray;
+      acanvas.pen.color:=rtBorder;
       acanvas.pen.Width:=1;
       acanvas.Line(arect.left+acanvas.TextWidth(' '), arect.CenterPoint.Y,arect.right-acanvas.TextWidth(' '), arect.CenterPoint.Y);
       acanvas.Brush.color:=oldc;

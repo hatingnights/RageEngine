@@ -371,12 +371,12 @@ type
 implementation
 
 
-uses PointerscannerSettingsFrm, {$ifdef windows}frmMemoryAllocHandlerUnit,frmSortPointerlistUnit, {$endif}
+uses PointerscannerSettingsFrm, psresumeconfig, {$ifdef windows}frmMemoryAllocHandlerUnit,frmSortPointerlistUnit, {$endif}
   LuaHandler, lauxlib, lua, {$ifdef windows}frmPointerscanConnectDialogUnit,
   frmpointerrescanconnectdialogunit, frmMergePointerscanResultSettingsUnit,  {$endif}
   ProcessHandlerUnit, {$ifdef windows}frmResumePointerscanUnit,{$endif} PointerscanConnector,
   {$ifdef windows}frmSetupPSNNodeUnit,{$endif} PointerscanNetworkStructures, parsers, byteinterpreter,
-  CustomTypeHandler, ceregistry, vartypestrings, mainunit2;
+  CustomTypeHandler, ceregistry, vartypestrings, mainunit2, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsErrorDuringScan = 'Error during scan';
@@ -720,60 +720,13 @@ var
   f: tfrmresumePointerScan;
   filename: string;
 
-{
-maxlevel: dword
-structsize: dword; //sz
-totalpathsevaluated: dword
-compressedptr: byte;  //boolean
-unalligned: byte; //boolen
-noloop: byte; //boolean
-muststartwithbase; byte //boolean
-LimitToMaxOffsetsPerNode: byte //boolean
-onlyOneStaticInPath: byte; //boolean
-instantrescan: byte //boolean (not really needed, but it's a nice padding)
-mustEndWithSpecificOffset: byte; //boolean ( ^ ^ )
-maxoffsetspernode: integer;
-basestart: qword;
-basestop: qword;
-
-
-mustendwithoffsetlistlength: integer
-mustendwithoffsetlist[]: dword*mustendwithoffsetlistlength
-
-
-
-instantrescancount: integer;
-instantrescanentry []: record[] [
-  filenamelength: integer
-  filename: char[filenamelength] //full path
-  address: qword
-]
-}
 var
   threadcount: integer;
 
   config: Tfilestream;
-  maxlevel: integer;
-  structsize: integer;
-  totalpathsevaluated: qword;
-  compressedptr: boolean;
-  unalligned: boolean;
-  staticonly: boolean;
-  noloop: boolean;
-  muststartwithbase: boolean;
-  LimitToMaxOffsetsPerNode:boolean;
-  onlyOneStaticInPath:boolean;
-  instantrescan:boolean; //(not really needed, but it's a nice padding)
-  mustEndWithSpecificOffset:boolean;// ( ^ ^ )
-  maxoffsetspernode: integer;
-  basestart: qword;
-  basestop: qword;
+  settings: TPSResumeConfig;   //layout: see psresumeconfig
 
-  mustendwithoffsetlist: array of dword;
-  instantrescanentries: array of record
-    filename: string;
-    address: qword;
-  end;
+  instantrescanentries: array of TPSResumeRescanFile;
 
   i: integer;
 
@@ -798,36 +751,12 @@ begin
 
 
 
-    maxlevel:=config.ReadDWord;
-    structsize:=config.ReadDWord;
-    totalpathsevaluated:=config.ReadQWord; //IGNORED
-    compressedptr:=config.ReadByte=1;
-    unalligned:=config.ReadByte=1;
-    staticonly:=config.ReadByte=1;
-    noloop:=config.ReadByte=1;
-    muststartwithbase:=config.ReadByte=1;
-    LimitToMaxOffsetsPerNode:=config.ReadByte=1;
-    onlyOneStaticInPath:=config.ReadByte=1;
-    instantrescan:=config.ReadByte=1;
-    mustEndWithSpecificOffset:=config.ReadByte=1;
-
-    maxoffsetspernode:=config.ReadDWord;
-    basestart:=config.ReadQWord;
-    basestop:=config.ReadQWord;
-
-    setlength(mustendwithoffsetlist, config.ReadDWord);
-    config.ReadBuffer(mustendwithoffsetlist[0], sizeof(dword)*length(mustendwithoffsetlist));
-
-
-    setlength(instantrescanentries, config.readdword);
-    for i:=0 to length(instantrescanentries)-1 do
-    begin
-      instantrescanentries[i].filename:=config.ReadAnsiString;
-      instantrescanentries[i].address:=config.ReadQWord;
+    try
+      ReadResumeConfig(config, settings);
+    finally
+      config.free;
     end;
-
-
-    config.free;
+    instantrescanentries:=settings.rescanfiles;
 
 
     f:=tfrmresumePointerScan.create(self);
@@ -876,23 +805,24 @@ begin
         staticscanner.OnScanDone:=PointerscanDone;
         staticscanner.threadcount:=threadcount;
         staticscanner.resumescan:=true;
-        staticscanner.maxlevel:=maxlevel;
-        staticscanner.sz:=structsize;
-        staticscanner.compressedptr:=compressedptr;
-        staticscanner.unalligned:=unalligned;
-        staticscanner.staticonly:=staticonly;
-        staticscanner.noLoop:=noloop;
-        staticscanner.mustStartWithBase:=muststartwithbase;
-        staticscanner.LimitToMaxOffsetsPerNode:=LimitToMaxOffsetsPerNode;
-        staticscanner.onlyOneStaticInPath:=onlyOneStaticInPath;
-        staticscanner.instantrescan:=true;
-        staticscanner.mustEndWithSpecificOffset:=true;
-        staticscanner.MaxOffsetsPerNode:=maxoffsetspernode;
-        staticscanner.BaseStart:=basestart;
-        staticscanner.BaseStart:=basestop;
-        setlength(staticscanner.mustendwithoffsetlist, length(mustendwithoffsetlist));
-        for i:=0 to length(mustendwithoffsetlist)-1 do
-          staticscanner.mustendwithoffsetlist[i]:=mustendwithoffsetlist[i];
+        staticscanner.maxlevel:=settings.maxlevel;
+        staticscanner.sz:=settings.structsize;
+        staticscanner.compressedptr:=settings.compressedptr;
+        staticscanner.unalligned:=settings.unalligned;
+        staticscanner.staticonly:=settings.staticonly;
+        staticscanner.noLoop:=settings.noloop;
+        staticscanner.mustStartWithBase:=settings.mustStartWithBase;
+        staticscanner.LimitToMaxOffsetsPerNode:=settings.limitToMaxOffsetsPerNode;
+        staticscanner.onlyOneStaticInPath:=settings.onlyOneStaticInPath;
+        staticscanner.instantrescan:=settings.instantrescan;
+        staticscanner.mustEndWithSpecificOffset:=settings.mustEndWithSpecificOffset;
+        staticscanner.mustEndWithSpecificOffsetMaxDeviation:=settings.mustEndWithSpecificOffsetMaxDeviation;
+        staticscanner.MaxOffsetsPerNode:=settings.maxOffsetsPerNode;
+        staticscanner.BaseStart:=settings.basestart;
+        staticscanner.BaseStop:=settings.basestop;
+        setlength(staticscanner.mustendwithoffsetlist, length(settings.mustEndWithOffsetList));
+        for i:=0 to length(settings.mustEndWithOffsetList)-1 do
+          staticscanner.mustendwithoffsetlist[i]:=settings.mustEndWithOffsetList[i];
 
 
         setlength(staticscanner.instantrescanfiles, length(instantrescanentries));

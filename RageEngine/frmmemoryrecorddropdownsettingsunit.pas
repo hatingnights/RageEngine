@@ -67,7 +67,7 @@ implementation
 
 { TFrmMemoryRecordDropdownSettings }
 
-uses MainUnit,SynPluginMultiCaret;
+uses MainUnit,SynPluginMultiCaret, newSynEdit;
 
 procedure TFrmMemoryRecordDropdownSettings.FormClose(Sender: TObject;
   var CloseAction: TCloseAction);
@@ -232,11 +232,7 @@ begin
     Gutter.MarksPart.Visible:=false;
     Gutter.SeparatorPart.Visible:=false;
 
-    Color:=colorset.TextBackground;
-    Font.color:=colorset.FontColor;
-    Gutter.Color:=clBtnFace;
-    Gutter.LineNumberPart.MarkupInfo.Background:=clBtnFace;
-    Gutter.SeparatorPart.MarkupInfo.Background:=clBtnFace;
+    RageStyleEditor(synEditDropdownItems);
 
 
     font.size:=13;

@@ -18,7 +18,7 @@ type
 
 implementation
 
-uses betterControls, Graphics;
+uses betterControls, ragetheme, ragenc, Graphics;
 
 procedure TNewTreeView.ChildHandlesCreated;
 begin
@@ -30,12 +30,19 @@ begin
     AllowDarkModeForWindow(handle, 1);
     SetWindowTheme(Handle, 'explorer', nil);
 
-    font.color:=ColorSet.FontColor;
-    color:=ColorSet.TextBackground;
+    font.color:=rtText;
+    color:=rtBgInput;
+    BackgroundColor:=rtBgInput;
+    SelectionColor:=rtBgSelected;
+    SelectionFontColor:=rtText;
+    SelectionFontColorUsed:=true;
 
-    TreeLineColor:=colorset.ButtonBorderColor;
+    TreeLineColor:=rtBorder;
+    ExpandSignColor:=rtTextMuted;
 
     options:=options-[tvoThemedDraw];
+
+    RageFlatFrame(handle, rfList);
 
   end;
 end;

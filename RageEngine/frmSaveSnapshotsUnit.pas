@@ -8,7 +8,7 @@ uses
   Classes, SysUtils, FileUtil, Forms, Controls, Graphics, Dialogs, StdCtrls,
   ExtCtrls, math, LuaCanvas, FPImage, FPCanvas, FPImgCanv, FPReadPNG, FPWritePNG
   , LazFileUtils
-  , betterControls;
+  , betterControls, ragetheme;
 
 resourcestring
   rsSSAreYouSureYouWishToThrowAwayTheseSnapshots = 'Are you sure you wish to throw away these snapshots?';
@@ -199,6 +199,8 @@ end;
 
 procedure TfrmSaveSnapshots.FormCreate(Sender: TObject);
 begin
+  lblSelectAll.Font.Color:=rtInfo;
+  lblDeselectAll.Font.Color:=rtInfo;
   DoubleBuffered:=true;
   Panel1.DoubleBuffered:=true;
   fsaved:=TStringList.create;

@@ -519,7 +519,7 @@ uses Assemblerunit, DriverList, LuaHandler, lualib, lua, lauxlib,
   ProcessHandlerUnit, Globals, Parsers, MemoryQuery, LuaCaller,
   UnexpectedExceptionsHelper, frmSymbolEventTakingLongUnit, MainUnit, addresslist,
   MemoryRecordUnit, mainunit2, BetterDLLSearchPath, DebuggerInterfaceAPIWrapper,
-  GDBServerDebuggerInterface;
+  GDBServerDebuggerInterface, ragescriptgate;
 {$endif}
 
 
@@ -5126,6 +5126,7 @@ function TSymhandler.getAddressFromName(name: string; waitforsymbols: boolean; o
   var slcindex: integer;
   begin
     result:=0;
+    if RageNoScript>0 then exit;  //the callbacks are Lua and some evaluate the text (luasymbols)
     for slcindex:=0 to length(SymbolLookupCallbacks[cbType])-1 do
     begin
       if assigned(SymbolLookupCallbacks[cbType][slcindex]) then
@@ -5636,7 +5637,7 @@ begin
             //check if it's lua (old style)
 
 
-            if tokens[i][1]='$' then
+            if (tokens[i][1]='$') and (RageNoScript=0) then
             begin
               //try lua
               j:=lua_gettop(luavm); //make sure the stack ends here when done

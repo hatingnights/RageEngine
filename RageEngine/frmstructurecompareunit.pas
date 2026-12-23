@@ -13,7 +13,7 @@ uses
   Classes, SysUtils, FileUtil, LResources, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls, ComCtrls,
   cefuncproc, newkernelhandler, frmStringMapUnit, MemFuncs, AvgLvlTree, Menus,
   bigmemallochandler, math, maps, oldRegExpr, symbolhandler, commonTypeDefs,
-  pagemap, syncobjs2, syncobjs, Clipbrd, betterControls;
+  pagemap, syncobjs2, syncobjs, Clipbrd, betterControls, ragetheme;
 
 const compareversion=1;
 
@@ -2464,10 +2464,10 @@ begin
     if i>=0 then
     begin
 
-      sender.Canvas.Font.Color:=clBlue;
+      sender.Canvas.Font.Color:=rtInfo;
       if i>=edtLF.count then
       begin
-        sender.Canvas.Font.Color:=clRed;
+        sender.Canvas.Font.Color:=rtDanger;
       end;
     end;
 

@@ -14,7 +14,7 @@ uses
   NewKernelHandler, LCLIntf, Messages, SysUtils, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, ExtCtrls, Buttons, LResources, commonTypeDefs, frmFindDialogUnit,
   Menus, ComCtrls, frmStackviewunit, frmFloatingPointPanelUnit, disassembler,
-  debuggertypedefinitions, betterControls, LastDisassembleData, contexthandler;
+  debuggertypedefinitions, betterControls, ragetheme, LastDisassembleData, contexthandler;
 
 type
   TTraceDebugInfo=class
@@ -916,7 +916,7 @@ begin
       if contexthandler.InstructionPointerRegister^.getValue(thisinfo.context)<>contexthandler.InstructionPointerRegister^.getValue(compareinfo.context) then
       begin
         sender.canvas.font.color:=clWindowText;
-        sender.BackgroundColor:=clRed;
+        sender.BackgroundColor:=rtBgChanged;
       end
       else
       begin
@@ -972,7 +972,7 @@ begin
         end;
 
         if different then
-          sender.canvas.font.color:=clRed
+          sender.canvas.font.color:=rtDanger
         else
           sender.canvas.font.color:=clWindowText;
 
@@ -1654,8 +1654,8 @@ begin
 
   if contexthandler.InstructionPointerRegister^.getValue(TTraceDebugInfo(node.data).context)=reallignscanaddress then
   begin
-    sender.BackgroundColor:=clGreen;
-    sender.canvas.font.color:=clWhite;
+    sender.BackgroundColor:=rtBgPositive;
+    sender.canvas.font.color:=rtTextSelected;
   end
   else
   begin
@@ -2161,7 +2161,7 @@ begin
 
           if temp<>c.caption then
           begin
-            c.font.color:=clred;
+            c.font.color:=rtDanger;
             c.caption:=temp;
           end
           else
@@ -2182,7 +2182,7 @@ begin
 
           if temp<>c.caption then
           begin
-            c.font.color:=clred;
+            c.font.color:=rtDanger;
             c.caption:=temp;
           end
           else
@@ -2200,7 +2200,7 @@ begin
           temp:=r^.name+' '+r^.getFullValueString(context);
           if temp<>c.caption then
           begin
-            c.font.color:=clred;
+            c.font.color:=rtDanger;
             c.caption:=temp;
           end
           else

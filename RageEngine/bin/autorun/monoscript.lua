@@ -538,6 +538,11 @@ function LaunchMonoDataCollector(internalReconnectDisconnectEachTime)
     end  
     
     dllpath=getAutorunPath()..libfolder..pathsep..dllname   
+    if not fileExists(dllpath) then
+      local msg='Component not included: the Mono data collector ('..dllname..') is not shipped with RageEngine, so the Mono features are unavailable.'
+      if inMainThread() then messageDialog(msg, mtInformation, mbOK) else print(msg) end
+      return 0
+    end
   end
   
  -- printf("Injecting %s\n", dllpath);

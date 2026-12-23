@@ -23,7 +23,8 @@ jobs:
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'fpc-out'
           New-Item -ItemType Directory -Force $out | Out-Null
-          foreach ($t in 'core_test', 'settings_test') {
+          foreach ($t in 'core_test', 'settings_test', 'psresume_test', 'mcphttp_test', 'mcpsafety_test',
+              'pointerscan_test', 'treefix_test') {
             fpc -Mobjfpc -Sh "-FuRageEngine" "-FE$out" "-FU$out" "tests/$t.pas"
             if ($LASTEXITCODE -ne 0) { throw "compile failed: $t" }
             & "$out\$t.exe"
@@ -35,8 +36,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'pe_test valid' }
           & "$out\pe_test.exe" "$out\short.bin" invalid
           if ($LASTEXITCODE -ne 0) { throw 'pe_test invalid' }
+      - name: MCP protocol tests
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'fpc-out'
+          fpc -Mobjfpc -Sh "-FuRageEngine" "-FE$out" "-FU$out" tests/mcp_test_server.pas
+          if ($LASTEXITCODE -ne 0) { throw 'compile failed: mcp_test_server' }
+          python -I tests/test_mcp_protocol.py "$out\mcp_test_server.exe"
+          if ($LASTEXITCODE -ne 0) { throw 'mcp protocol tests failed' }
       - name: Bridge tests
         run: python -I tests/test_bridge.py
+      - name: Theme colours
+        run: python -I tools/check_theme.py
 
   build:
     runs-on: windows-latest

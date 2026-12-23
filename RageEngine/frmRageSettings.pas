@@ -21,7 +21,7 @@ implementation
 
 uses
   Forms, Controls, StdCtrls, ExtCtrls, ComCtrls, Dialogs, Graphics, fpjson, jsonparser,
-  ragesettings, rageapply, betterControls;
+  ragesettings, rageapply, mcpaccess, frmMCPAccess, betterControls, ragetheme;
 
 type
   TRageSettingsForm = class(TForm)
@@ -32,6 +32,8 @@ type
     Pending: TStringList;
     Cats: TStringList;
     InRebuild: Boolean;
+    SwitchedOn: Boolean;      // the person confirmed an auto-approval option in this dialog
+    procedure UpdateDependent;
     procedure BuildTree;
     procedure RebuildPage;
     procedure TreeChange(Sender: TObject; Node: TTreeNode);
@@ -64,21 +66,22 @@ var
     if RightAnchored then
     begin
       B.Anchors := [akTop, akRight];
-      B.SetBounds(Bar.Width - X, 6, W, 25);
+      B.SetBounds(Bar.Width - RageScale(X), RageScale(12), RageScale(W), RageScale(28));
     end
     else
-      B.SetBounds(X, 6, W, 25);
+      B.SetBounds(RageScale(X), RageScale(12), RageScale(W), RageScale(28));
     B.OnClick := H;
+    B.Primary := Cap = 'OK';
   end;
 begin
   inherited CreateNew(AOwner);
   Caption := 'RageEngine settings';
   Position := poMainFormCenter;
   BorderIcons := [biSystemMenu];
-  Width := 820;
-  Height := 560;
-  Constraints.MinWidth := 640;
-  Constraints.MinHeight := 380;
+  Width := RageScale(820);
+  Height := RageScale(560);
+  Constraints.MinWidth := RageScale(640);
+  Constraints.MinHeight := RageScale(380);
   Pending := TStringList.Create;
   for I := 0 to AppSettings.Count - 1 do
     Pending.Values[AppSettings.DefAt(I).Key] := AppSettings.GetStr(AppSettings.DefAt(I).Key);
@@ -87,23 +90,26 @@ begin
   Bar := TPanel.Create(Self);
   Bar.Parent := Self;
   Bar.Align := alBottom;
-  Bar.Height := 37;
+  Bar.Height := RageScale(52);
   Bar.BevelOuter := bvNone;
-  AddBtn('Reset category', 8, 110, @ResetCategoryClick, False);
-  AddBtn('Reset all', 126, 80, @ResetAllClick, False);
-  AddBtn('Import...', 214, 80, @ImportClick, False);
-  AddBtn('Export...', 302, 80, @ExportClick, False);
-  AddBtn('Cancel', 91, 80, @CancelClick, True);
-  AddBtn('OK', 177, 80, @OkClick, True);
+  AddBtn('Reset category', 12, 112, @ResetCategoryClick, False);
+  AddBtn('Reset all', 132, 84, @ResetAllClick, False);
+  AddBtn('Import...', 224, 84, @ImportClick, False);
+  AddBtn('Export...', 316, 84, @ExportClick, False);
+  AddBtn('Cancel', 96, 84, @CancelClick, True);
+  AddBtn('OK', 188, 84, @OkClick, True);
 
   LeftPane := TPanel.Create(Self);
   LeftPane.Parent := Self;
   LeftPane.Align := alLeft;
-  LeftPane.Width := 170;
+  LeftPane.Width := RageScale(180);
+  LeftPane.BorderSpacing.Left := RageScale(12);
+  LeftPane.BorderSpacing.Top := RageScale(12);
   LeftPane.BevelOuter := bvNone;
   SearchEdit := TEdit.Create(Self);
   SearchEdit.Parent := LeftPane;
   SearchEdit.Align := alTop;
+  SearchEdit.BorderSpacing.Bottom := RageScale(8);
   SearchEdit.TextHint := 'Search settings';
   SearchEdit.OnChange := @SearchChange;
   Tree := TTreeView.Create(Self);
@@ -112,10 +118,14 @@ begin
   Tree.ReadOnly := True;
   Tree.ShowRoot := False;
   Tree.HideSelection := False;
-  Tree.ScrollBars := ssVertical;
+  Tree.ScrollBars := ssAutoVertical;   // arrows only when there is something to scroll
+  Tree.RowSelect := True;
+  Tree.DefaultItemHeight := RageScale(24);
   Page := TScrollBox.Create(Self);
   Page.Parent := Self;
   Page.Align := alClient;
+  Page.BorderSpacing.Left := RageScale(8);
+  Page.BorderSpacing.Top := RageScale(8);
   Page.BorderStyle := bsNone;
   BuildTree;
   Tree.OnChange := @TreeChange;
@@ -170,7 +180,7 @@ end;
 procedure TRageSettingsForm.RebuildPage;
 var
   Keys: TStringList;
-  I, Y: Integer;
+  I, Y, X: Integer;
   D: TSettingDef;
   Cb: TCheckBox;
   Lb, HintLbl: TLabel;
@@ -182,50 +192,54 @@ begin
     while Page.ControlCount > 0 do Page.Controls[0].Free;
     Keys := SelectedKeys;
     try
-      Y := 14;
+      Y := RageScale(12);
       if Keys.Count = 0 then
       begin
         Lb := TLabel.Create(Self);
         Lb.Parent := Page;
-        Lb.SetBounds(16, Y, 400, 20);
+        Lb.Font.Color := rtTextMuted;
+        Lb.SetBounds(RageScale(16), Y, RageScale(400), RageScale(20));
         Lb.Caption := 'No settings match.';
       end;
       for I := 0 to Keys.Count - 1 do
       begin
         AppSettings.Find(Keys[I], D);
+        // an option that depends on the one above it sits under it
+        if D.Key = 'mcp.auto_approve_script' then X := 20 else X := 0;
         if D.Kind = skBool then
         begin
           Cb := TCheckBox.Create(Self);
           Cb.Parent := Page;
-          Cb.SetBounds(16, Y, 520, 22);
+          Cb.SetBounds(RageScale(16 + X), Y, RageScale(520), RageScale(22));
           Cb.Caption := D.Title;
           Cb.Hint := D.Key;
           Cb.Checked := Pending.Values[D.Key] = 'true';
+          if D.Key = 'mcp.auto_approve_script' then Cb.Enabled := Pending.Values['mcp.auto_approve'] = 'true';
           Cb.OnClick := @BoolClick;
-          Inc(Y, 24);
+          Inc(Y, RageScale(24));
         end
         else
         begin
           Lb := TLabel.Create(Self);
           Lb.Parent := Page;
-          Lb.SetBounds(16, Y + 4, 300, 20);
+          Lb.SetBounds(RageScale(16), Y + RageScale(4), RageScale(300), RageScale(20));
           Lb.Caption := D.Title + Format('  [%d - %d]', [D.MinV, D.MaxV]);
           Ed := TEdit.Create(Self);
           Ed.Parent := Page;
-          Ed.SetBounds(330, Y, 100, 24);
+          Ed.SetBounds(RageScale(330), Y, RageScale(100), RageScale(24));
           Ed.Hint := D.Key;
           Ed.Text := Pending.Values[D.Key];
-          if not AppSettings.Validate(D.Key, Ed.Text, Err) then Ed.Font.Color := clRed;
+          if not AppSettings.Validate(D.Key, Ed.Text, Err) then Ed.Font.Color := rtDanger;
           Ed.OnChange := @IntChange;
-          Inc(Y, 28);
+          Inc(Y, RageScale(28));
         end;
         HintLbl := TLabel.Create(Self);
         HintLbl.Parent := Page;
-        HintLbl.SetBounds(34, Y, 560, 18);
+        HintLbl.SetBounds(RageScale(35 + X), Y, RageScale(560), RageScale(18));
         HintLbl.Caption := D.Hint;
         if D.NeedsRestart then HintLbl.Caption := HintLbl.Caption + ' (takes effect on restart of the server)';
-        HintLbl.Font.Color := $00AF9C96;
-        Inc(Y, 34);
+        HintLbl.Font.Color := rtTextMuted;
+        Inc(Y, RageScale(34));
       end;
     finally
       Keys.Free;
@@ -246,10 +260,45 @@ begin
 end;
 
 procedure TRageSettingsForm.BoolClick(Sender: TObject);
+var
+  Box: TCheckBox;
+  Key: string;
 begin
   if InRebuild then Exit;
-  if TCheckBox(Sender).Checked then Pending.Values[TCheckBox(Sender).Hint] := 'true'
-  else Pending.Values[TCheckBox(Sender).Hint] := 'false';
+  Box := TCheckBox(Sender);
+  Key := Box.Hint;
+  // letting AI clients in without asking takes a second, informed yes
+  if Box.Checked and IsGuardedSetting(Key) and (Pending.Values[Key] <> 'true') then
+  begin
+    if not ConfirmAutoApproval(Key = 'mcp.auto_approve_script') then
+    begin
+      InRebuild := True;
+      Box.Checked := False;
+      InRebuild := False;
+      Exit;
+    end;
+    SwitchedOn := True;
+  end;
+  if Box.Checked then Pending.Values[Key] := 'true' else Pending.Values[Key] := 'false';
+  if Key = 'mcp.auto_approve' then UpdateDependent;
+end;
+
+{ The script option follows the one above it. The boxes are kept: this runs inside a click. }
+procedure TRageSettingsForm.UpdateDependent;
+var
+  I: Integer;
+  Box: TCheckBox;
+begin
+  NormalizeGuarded(Pending);
+  for I := 0 to Page.ControlCount - 1 do
+    if (Page.Controls[I] is TCheckBox) and (Page.Controls[I].Hint = 'mcp.auto_approve_script') then
+    begin
+      Box := TCheckBox(Page.Controls[I]);
+      InRebuild := True;
+      Box.Checked := Pending.Values['mcp.auto_approve_script'] = 'true';
+      Box.Enabled := Pending.Values['mcp.auto_approve'] = 'true';
+      InRebuild := False;
+    end;
 end;
 
 procedure TRageSettingsForm.IntChange(Sender: TObject);
@@ -261,7 +310,7 @@ begin
   if AppSettings.Validate(TEdit(Sender).Hint, Trim(TEdit(Sender).Text), Err) then
     TEdit(Sender).Font.Color := clDefault
   else
-    TEdit(Sender).Font.Color := clRed;
+    TEdit(Sender).Font.Color := rtDanger;
 end;
 
 procedure TRageSettingsForm.ResetCategoryClick(Sender: TObject);
@@ -294,8 +343,7 @@ procedure TRageSettingsForm.ImportClick(Sender: TObject);
 var
   D: TOpenDialog;
   Tmp: TRageSettings;
-  Err: string;
-  I: Integer;
+  Err, Note: string;
   R: TLoadReport;
 begin
   D := TOpenDialog.Create(Self);
@@ -309,11 +357,12 @@ begin
       Exit;
     end;
     R := Tmp.LastReport;
-    for I := 0 to Tmp.Count - 1 do
-      Pending.Values[Tmp.DefAt(I).Key] := Tmp.GetStr(Tmp.DefAt(I).Key);
+    Note := '';
+    if MergeImported(Tmp, Pending) > 0 then
+      Note := LineEnding + 'Auto-approval of AI requests is never switched on by a file: tick it yourself if you want it.';
     RebuildPage;
     ShowMessage(Format('Imported %d setting(s). Invalid values replaced by defaults: %d. Unknown keys ignored: %d.%s',
-      [R.Applied, R.Rejected, R.Unknown, LineEnding + 'Press OK to apply.']));
+      [R.Applied, R.Rejected, R.Unknown, Note + LineEnding + 'Press OK to apply.']));
   finally
     Tmp.Free;
     D.Free;
@@ -357,6 +406,7 @@ begin
       Exit;
     end;
   end;
+  NormalizeGuarded(Pending);
   for I := 0 to AppSettings.Count - 1 do
   begin
     K := AppSettings.DefAt(I).Key;
@@ -367,6 +417,8 @@ begin
     ShowMessage('Settings applied but could not be saved: ' + Err);
   end;
   ApplyRageSettings;
+  // ticking it again after a revoke is switching it on again
+  if SwitchedOn then Access.ResumeAutoApproval;
   if Assigned(OnRageSettingsApplied) then OnRageSettingsApplied(Self);
   ModalResult := mrOk;
 end;

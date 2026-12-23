@@ -21,9 +21,10 @@ object formAddressChange: TformAddressChange
     Height = 15
     Top = 0
     Width = 45
-    BorderSpacing.Left = 8
+    BorderSpacing.Left = 16
     Caption = 'Address:'
     ParentColor = False
+    BorderSpacing.Top = 12
   end
   object editAddress: TEdit
     AnchorSideLeft.Control = LabelAddress
@@ -35,6 +36,7 @@ object formAddressChange: TformAddressChange
     Width = 112
     OnChange = editAddressChange
     TabOrder = 0
+    BorderSpacing.Top = 4
   end
   object lblValue: TLabel
     AnchorSideLeft.Control = editAddress
@@ -50,7 +52,6 @@ object formAddressChange: TformAddressChange
     PopupMenu = pmValue
   end
   object btnOk: TButton
-    AnchorSideLeft.Control = Owner
     AnchorSideTop.Control = cbPointer
     AnchorSideTop.Side = asrBottom
     Left = 8
@@ -58,18 +59,19 @@ object formAddressChange: TformAddressChange
     Top = 258
     Width = 80
     AutoSize = True
-    BorderSpacing.Left = 8
-    BorderSpacing.Bottom = 8
+    BorderSpacing.Bottom = 14
     Caption = 'OK'
     Constraints.MinHeight = 25
     Constraints.MinWidth = 80
     Default = True
     OnClick = btnOkClick
     TabOrder = 6
+    AnchorSideRight.Control = btnCancel
+    BorderSpacing.Right = 8
+    BorderSpacing.Top = 16
+    Anchors = [akTop, akRight]
   end
   object btnCancel: TButton
-    AnchorSideLeft.Control = btnOk
-    AnchorSideLeft.Side = asrBottom
     AnchorSideTop.Control = cbPointer
     AnchorSideTop.Side = asrBottom
     AnchorSideRight.Control = Owner
@@ -79,14 +81,16 @@ object formAddressChange: TformAddressChange
     Top = 258
     Width = 80
     AutoSize = True
-    BorderSpacing.Left = 8
-    BorderSpacing.Right = 8
+    BorderSpacing.Right = 16
     Cancel = True
     Caption = 'Cancel'
     Constraints.MinHeight = 25
     Constraints.MinWidth = 80
     ModalResult = 2
     TabOrder = 7
+    BorderSpacing.Top = 16
+    BorderSpacing.Bottom = 14
+    Anchors = [akTop, akRight]
   end
   object cbPointer: TCheckBox
     AnchorSideLeft.Control = LabelAddress
@@ -111,7 +115,7 @@ object formAddressChange: TformAddressChange
     Top = 95
     Width = 247
     Anchors = [akTop, akLeft, akRight]
-    BorderSpacing.Right = 8
+    BorderSpacing.Right = 16
     ItemHeight = 15
     ItemIndex = 3
     Items.Strings = (
@@ -129,6 +133,7 @@ object formAddressChange: TformAddressChange
     Style = csDropDownList
     TabOrder = 2
     Text = '4 Bytes'
+    BorderSpacing.Top = 4
   end
   object HexAndSignedPanel: TPanel
     AnchorSideLeft.Control = LabelAddress
@@ -140,11 +145,13 @@ object formAddressChange: TformAddressChange
     Width = 264
     Anchors = [akTop, akLeft, akRight]
     AutoSize = True
-    BorderSpacing.Bottom = 10
+    BorderSpacing.Bottom = 8
     BevelOuter = bvNone
     ClientHeight = 24
     ClientWidth = 264
     TabOrder = 3
+    BorderSpacing.Top = 8
+    BorderSpacing.Right = 16
     object cbHex: TCheckBox
       AnchorSideLeft.Control = HexAndSignedPanel
       AnchorSideTop.Control = HexAndSignedPanel
@@ -192,6 +199,7 @@ object formAddressChange: TformAddressChange
     TabOrder = 4
     Visible = False
     OnResize = pnlExtraResize
+    BorderSpacing.Bottom = 8
     object cbunicode: TCheckBox
       AnchorSideTop.Control = edtSize
       AnchorSideTop.Side = asrCenter
@@ -449,8 +457,9 @@ object formAddressChange: TformAddressChange
     Top = 55
     Width = 247
     Anchors = [akTop, akLeft, akRight]
-    BorderSpacing.Right = 8
+    BorderSpacing.Right = 16
     TabOrder = 1
+    BorderSpacing.Top = 4
   end
   object LabelDescription: TLabel
     AnchorSideLeft.Control = LabelAddress
@@ -460,7 +469,7 @@ object formAddressChange: TformAddressChange
     Height = 15
     Top = 40
     Width = 60
-    BorderSpacing.Top = 2
+    BorderSpacing.Top = 10
     Caption = 'Description'
     ParentColor = False
   end
@@ -472,7 +481,7 @@ object formAddressChange: TformAddressChange
     Height = 15
     Top = 80
     Width = 24
-    BorderSpacing.Top = 2
+    BorderSpacing.Top = 10
     Caption = 'Type'
     ParentColor = False
   end

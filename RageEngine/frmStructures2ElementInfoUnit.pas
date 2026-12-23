@@ -6,7 +6,7 @@ interface
 
 uses
   {$ifdef windows}windows,{$endif}Classes, SysUtils, FileUtil, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ExtCtrls, cefuncproc, StructuresFrm2, vartypestrings, math, CustomTypeHandler, commonTypeDefs, betterControls;
+  ExtCtrls, cefuncproc, StructuresFrm2, vartypestrings, math, CustomTypeHandler, commonTypeDefs, betterControls, ragetheme;
 
 resourcestring
   rsS2EILocalStruct = 'Local struct:';
@@ -469,7 +469,7 @@ begin
     fbytesize:=StrToInt(edtByteSize.text);
     edtByteSize.Font.color:=clWindowText;
   except
-    edtByteSize.Font.color:=clRed;
+    edtByteSize.Font.color:=rtDanger;
   end;
 
   ChangedByteSize:=true;
@@ -481,7 +481,7 @@ begin
     Fchildstructstart:=StrToInt('$'+edtChildstart.text);
     edtChildstart.Font.color:=clWindowText;
   except
-    edtChildstart.Font.color:=clRed;
+    edtChildstart.Font.color:=rtDanger;
   end;
 
   ChangedchildStructStart:=true;
@@ -573,7 +573,7 @@ begin
     fOffset:=StrToInt('$'+edtOffset.text);
     edtOffset.Font.color:=clWindowText;
   except
-    edtOffset.Font.color:=clRed;
+    edtOffset.Font.color:=rtDanger;
   end;
 
   ChangedOffset:=true;

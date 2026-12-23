@@ -28,7 +28,6 @@ object frmHighlighterEditor: TfrmHighlighterEditor
     ChildSizing.HorizontalSpacing = 3
     ChildSizing.Layout = cclLeftToRightThenTopToBottom
     ChildSizing.ControlsPerLine = 1
-    Color = clWindow
     ParentColor = False
     TabOrder = 0
   end

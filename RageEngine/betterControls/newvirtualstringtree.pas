@@ -18,7 +18,7 @@ type
 
 implementation
 
-uses betterControls;
+uses betterControls, ragetheme, ragenc;
 
 procedure TNewLazVirtualStringTree.ohdqe(Sender: TVTHeader; var PaintInfo: THeaderPaintInfo; var Elements: THeaderPaintElements);
 begin
@@ -30,16 +30,14 @@ begin
   if hpeBackground in elements then
   begin
     //drawing background
-    if PaintInfo.Column=nil then
+    paintinfo.TargetCanvas.brush.color:=rtBgRaised;
+    paintinfo.TargetCanvas.FillRect(PaintInfo.PaintRectangle);
+    paintinfo.TargetCanvas.brush.color:=rtBorder;
+    with PaintInfo.PaintRectangle do
     begin
-      paintinfo.TargetCanvas.brush.color:=inccolor(colorset.TextBackground,8);
-      paintinfo.TargetCanvas.FillRect(PaintInfo.PaintRectangle);
-    end
-    else
-    begin
-      paintinfo.TargetCanvas.pen.color:=colorset.ButtonBorderColor;
-      paintinfo.TargetCanvas.brush.color:=inccolor(colorset.TextBackground,8);
-      paintinfo.TargetCanvas.Rectangle(PaintInfo.PaintRectangle);
+      paintinfo.TargetCanvas.FillRect(Left, Bottom-1, Right, Bottom);
+      if PaintInfo.Column<>nil then
+        paintinfo.TargetCanvas.FillRect(Right-1, Top+RageScale(4), Right, Bottom-RageScale(4));
     end;
   end;
 end;
@@ -53,19 +51,26 @@ begin
     AllowDarkModeForWindow(handle, 1);
     SetWindowTheme(Handle, 'explorer', nil);
 
-    color:=colorset.TextBackground;
-    font.color:=ColorSet.FontColor;
+    color:=rtBgInput;
+    font.color:=rtText;
 
-    Header.Background:=colorset.TextBackground;
-    Header.Font.color:=ColorSet.FontColor;
+    Header.Background:=rtBgRaised;
+    Header.Font.color:=rtTextMuted;
     header.style:=hsPlates;
 
     header.Options:=header.Options+[hoOwnerDraw];
     OnHeaderDrawQueryElements:=@ohdqe;
     OnAdvancedHeaderDraw:=@oahd;
 
-    colors.UnfocusedSelectionColor:=inccolor(colors.FocusedSelectionColor,8);
-    colors.UnfocusedSelectionBorderColor:=inccolor(colors.FocusedSelectionBorderColor,8);
+    colors.FocusedSelectionColor:=rtBgSelected;
+    colors.FocusedSelectionBorderColor:=rtBgSelected;
+    colors.UnfocusedSelectionColor:=rtBgHover;
+    colors.UnfocusedSelectionBorderColor:=rtBgHover;
+    colors.SelectionTextColor:=rtText;
+    colors.TreeLineColor:=rtBorder;
+    colors.GridLineColor:=rtBorder;
+
+    RageFlatFrame(handle, rfList);
   end;
 end;
 

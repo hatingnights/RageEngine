@@ -135,7 +135,17 @@ resourcestring
   rsInvalidIconType = '(Invalid icon type)';
   rsTrainerFileMissing = 'Copying %s.dat to %s failed. Please make sure the '
     +'file still exists';
+  rsComponentNotIncluded = 'Component not included: %s is not shipped with RageEngine.';
+  rsGiganticNotIncluded = 'Standalone ("Gigantic") trainers need standalonephase2.dat, which is not '
+    +'shipped with RageEngine. Only "Tiny" trainers can be generated.';
+  rsGiganticUnavailable = 'Gigantic (component not included)';
   
+  
+function StandalonePhase2Available: boolean;
+begin
+  result:=fileexists(cheatenginedir+'standalonephase2.dat') or fileexists(cheatenginedir+'standalonephase2.cepack');
+end;
+
 procedure TfrmExeTrainerGenerator.FormActivate(Sender: TObject);
 begin
 
@@ -204,6 +214,9 @@ begin
 
   if addedfiles.IndexOf(folder+filename)<>-1 then exit; //it was already added earlier by the user
 
+  if not fileexists(filename) then
+    raise exception.create(format(rsComponentNotIncluded, [filename]));
+
   f:=TMemoryStream.create;
   try
     f.LoadFromFile(filename);
@@ -267,6 +280,12 @@ var DECOMPRESSOR: TMemorystream;
 
 begin
   {$ifdef windows}
+  if (not cbTiny.Checked) and (not StandalonePhase2Available) then
+  begin
+    showmessage(rsGiganticNotIncluded);
+    exit;
+  end;
+
   try
     addedfiles:=tstringlist.create;
 
@@ -358,7 +377,7 @@ begin
 
             if rb32.checked then
             begin
-              addfile(cheatenginedir+'cheatengine-i386.exe');
+              addfile(cheatenginedir+'RageEngine-i386.exe');
 
               addfile(cheatenginedir+'lua53-32.dll');
               addfile(cheatenginedir+'win32\dbghelp.dll','win32');
@@ -373,7 +392,7 @@ begin
               begin
                 addfile(cheatenginedir+'dbk32.sys');
                 addfile(cheatenginedir+'dbk64.sys');
-                addfile(cheatenginedir+'cheatengine-i386.exe.sig');
+                addfile(cheatenginedir+'RageEngine-i386.exe.sig');
               end;
 
               if cbModPlayer.checked then
@@ -385,7 +404,7 @@ begin
             end
             else
             begin
-              addfile(cheatenginedir+'cheatengine-x86_64.exe');
+              addfile(cheatenginedir+'RageEngine-x86_64.exe');
               addfile(cheatenginedir+'lua53-64.dll');
 
               if cbSpeedhack.checked then
@@ -397,7 +416,7 @@ begin
               if cbKernelDebug.checked then
               begin
                 addfile(cheatenginedir+'dbk64.sys');
-                addfile(cheatenginedir+'cheatengine-x86_64.exe.sig');
+                addfile(cheatenginedir+'RageEngine-x86_64.exe.sig');
               end;
 
               if cbModPlayer.checked then
@@ -742,6 +761,15 @@ begin
     add(rsMax);
   end;
   comboCompression.itemindex:=3;
+
+  if not StandalonePhase2Available then
+  begin
+    cbTiny.Checked:=true;
+    cbGigantic.Enabled:=false;
+    cbGigantic.Caption:=rsGiganticUnavailable;
+    cbGigantic.Hint:=rsGiganticNotIncluded;
+    cbTrainersizeChange(cbTiny);
+  end;
 
 
   OpenDialog1.InitialDir:=CheatEngineDir;

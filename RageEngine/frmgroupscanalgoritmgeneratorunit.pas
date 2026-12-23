@@ -13,7 +13,7 @@ uses
   {$endif}
   Classes, SysUtils, FileUtil, Forms, Controls, Graphics, Dialogs, StdCtrls,
   ExtCtrls, CustomTypeHandler, math, strutils, cefuncproc, groupscancommandparser,
-  vartypestrings, commonTypeDefs, betterControls;
+  vartypestrings, commonTypeDefs, betterControls, ragetheme;
 
 type
   { TfrmGroupScanAlgoritmGenerator }
@@ -459,7 +459,7 @@ begin
     lblMustBeDividable.font.color:=clWindowText
   end
   else
-    lblMustBeDividable.font.color:=clRed; //error
+    lblMustBeDividable.font.color:=rtDanger; //error
 end;
 
 procedure TfrmGroupScanAlgoritmGenerator.btnOKClick(Sender: TObject);

@@ -17,7 +17,7 @@ uses
   LCLIntf, Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, StdCtrls, symbolhandler, symbolhandlerstructs, CEFuncProc,NewKernelHandler,
   autoassembler, ExtCtrls, ComCtrls, stacktrace2, math, Menus, syncobjs, Contnrs, circularbuffer,
-  LResources, commonTypeDefs, betterControls;
+  LResources, commonTypeDefs, betterControls, ragetheme;
 
 
 const
@@ -622,6 +622,7 @@ var
   mi: tmoduleinfo;
   mname: string;
 begin
+  lblErr.Font.Color:=rtDanger;
   {$ifdef windows}
 
   if processhandler.is64Bit then

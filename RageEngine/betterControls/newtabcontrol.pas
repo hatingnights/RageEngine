@@ -34,7 +34,7 @@ type
 
 implementation
 
-uses Graphics, betterControls;
+uses Graphics, betterControls, ragetheme;
 
 procedure TNewNoteBookStringsTabControl.DrawItem(var msg: TMessage);
 var
@@ -51,10 +51,12 @@ begin
 
   c:=tcanvas.CREATE;
   c.handle:=dis^._hDC;
-  c.Brush.color:=color;
+  if (dis^.itemState and ODS_SELECTED)<>0 then c.Brush.color:=rtBgRaised
+  else c.Brush.color:=rtBgBase;
   c.FillRect(dis^.rcItem);
 
-  c.Font.color:=font.color; //clWindowText;
+  if (dis^.itemState and ODS_SELECTED)<>0 then c.Font.color:=rtText
+  else c.Font.color:=rtTextMuted;
   ts:=c.TextStyle;
   ts.Alignment:=taCenter;
   ts.Layout:=tlCenter;
@@ -89,10 +91,11 @@ begin
   begin
     c:=tcanvas.create;
     c.handle:=dc;
-    c.brush.color:=ColorSet.TextBackground;
+    c.brush.color:=rtBgBase;
     c.FillRect(c.ClipRect);
 
-    //c.pen.color:=clBlue;
+    c.brush.Style:=bsClear;
+    c.pen.color:=rtBorder;
     c.Rectangle(rect(0,0,ClientWidth,ClientHeight));
 
     c.free;

@@ -15,7 +15,7 @@ procedure DrawRageLogo(ACanvas: TCanvas; Size: Integer);
 implementation
 
 uses
-  ragelogodata;
+  ragelogodata, ragetheme;
 
 var
   Logo: TPortableNetworkGraphic = nil;
@@ -37,7 +37,7 @@ begin
       Mem.Free;
     end;
   end;
-  ACanvas.Brush.Color := clBtnFace;
+  ACanvas.Brush.Color := rtBgBase;
   ACanvas.FillRect(0, 0, Size, Size);
   ACanvas.StretchDraw(Rect(0, 0, Size, Size), Logo);
 end;

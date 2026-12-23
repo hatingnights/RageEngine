@@ -376,11 +376,11 @@ object About: TAbout
     end
     object Label10: TLabel
       AnchorSideLeft.Control = GroupBox1
-      AnchorSideTop.Control = Image1
+      AnchorSideTop.Control = Label1
       AnchorSideTop.Side = asrBottom
       Left = 5
       Height = 15
-      Top = 98
+      Top = 121
       Width = 156
       BorderSpacing.Left = 5
       BorderSpacing.Top = 8
@@ -637,7 +637,6 @@ object About: TAbout
         Top = 0
         Width = 42
         Caption = 'Website'
-        Font.Color = clBlue
         Font.Style = [fsUnderline]
         ParentColor = False
         ParentFont = False
@@ -653,7 +652,6 @@ object About: TAbout
         Top = 15
         Width = 80
         Caption = 'Message Board'
-        Font.Color = clBlue
         Font.Style = [fsUnderline]
         ParentColor = False
         ParentFont = False
@@ -662,12 +660,14 @@ object About: TAbout
     end
     object Label1: TLabel
       AnchorSideLeft.Control = GroupBox1
-      AnchorSideLeft.Side = asrCenter
-      AnchorSideTop.Control = GroupBox1
-      Left = 191
+      AnchorSideTop.Control = Image1
+      AnchorSideTop.Side = asrBottom
+      Left = 5
       Height = 15
-      Top = 0
-      Width = 102
+      Top = 98
+      Width = 440
+      BorderSpacing.Left = 5
+      BorderSpacing.Top = 8
       Caption = 'RageEngine by Rage Studios. Based on Cheat Engine by Dark Byte (GPL-2.0)'
       ParentColor = False
     end

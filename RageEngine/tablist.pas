@@ -78,7 +78,7 @@ end;
 
 implementation
 
-uses betterControls;
+uses betterControls, ragetheme;
 
 function TTablist.getTabText(i: integer): string;
 begin
@@ -269,33 +269,24 @@ end;
 procedure TTablist.Paint;
 var
   i,j: integer;
-  gradientColor: Tcolor;
-  oldstyle: TBrushStyle;
-
-  tabwidth: integer;
-
   lastx: integer;
-
+  tabwidth: integer;
   selectedx: integer;
-
-
-  gradientStart: TColor;
+  oldstyle: TBrushStyle;
 begin
   inherited Paint;
 
-  selectedx:=0;
   lastx:=0;
-
-  if ShouldAppsUseDarkMode then
-    gradientStart:=$222222
-  else
-    gradientStart:=$ffffff;
+  selectedx:=0;
 
   canvas.brush.color:=color;
-  canvas.pen.color:=color;
   canvas.brush.style:=bsSolid;
   canvas.FillRect(ClientRect);
+  canvas.font:=font;
 
+  // a hairline under the tabs, broken by the selected one
+  canvas.brush.color:=rtBorder;
+  canvas.FillRect(0,height-1,width,height);
 
   //create a total of 'fTabs.count' tabs
   for j:=offset to fTabs.count-1 do
@@ -303,25 +294,22 @@ begin
     i:=j-offset;
     tabwidth:=GetTabWidth(j);
 
+    canvas.brush.style:=bsSolid;
     if j=fselectedTab then
     begin
       selectedx:=lastx;
-      gradientColor:=color;
+      canvas.brush.color:=rtBgRaised;
+      canvas.FillRect(lastx,0,lastx+tabwidth,height);
+      canvas.brush.color:=rtAccent;
+      canvas.FillRect(lastx,0,lastx+tabwidth,RageScale(2));
+      canvas.font.color:=rtText;
     end
     else
     begin
-      if ShouldAppsUseDarkMode then
-        gradientColor:=$444444
-      else
-        gradientColor:=$d0d0d0;
+      canvas.brush.color:=rtBorder;
+      canvas.FillRect(lastx+tabwidth-1,4,lastx+tabwidth,height-5);
+      canvas.font.color:=rtTextMuted;
     end;
-
-    if ShouldAppsUseDarkMode then
-      Canvas.Pen.Color:=$505050
-    else
-      Canvas.Pen.Color:=$a0a0a0;
-    canvas.Rectangle(lastx,0,lastx+tabWidth,height);
-    Canvas.GradientFill(rect(lastx+1,1,lastx+tabwidth-1,height-1),gradientStart,gradientColor, gdVertical);
 
     oldstyle:=canvas.Brush.Style;
 
@@ -331,16 +319,6 @@ begin
 
     inc(lastx, tabwidth);
   end;
-
-  if ShouldAppsUseDarkMode then
-    canvas.Pen.Color:=$303030
-  else
-    canvas.Pen.Color:=$808080;
-  canvas.Line(0,height-1,width,height-1);
-
-  canvas.Pen.Color:=color;
-  if fselectedTab>=offset then Canvas.Line(selectedx,height-1,selectedx+getTabWidth(fselectedTab),height-1);
-
 
   if (offset>0) or (lastx>width) then //if there are more tabs than visible
   begin
@@ -429,37 +407,31 @@ begin
 end;
 
 procedure TControlWithArrows.Paint;
+
+  procedure arrow(active: boolean; const points: array of TPoint);
+  begin
+    if active then
+    begin
+      canvas.pen.color:=rtText;
+      canvas.brush.color:=rtText;
+    end
+    else
+    begin
+      canvas.pen.color:=rtTextDisabled;
+      canvas.brush.color:=rtTextDisabled;
+    end;
+    canvas.Polygon(points);
+  end;
+
 begin
   inherited Paint;
 
-  if rightArrowActive then
-  begin
-    canvas.Pen.Color:=clred;
-    canvas.Brush.color:=clblue;
-  end
-  else
-  begin
-    Canvas.pen.color:=clInactiveBorder;
-    Canvas.brush.color:=clInactiveCaption;
-  end;
-  canvas.Polygon([point(Width-arrowWidth, 2), point(Width-arrowWidth, Height-2), point(Width-1, (Height div 2))]);
+  canvas.brush.color:=rtBgRaised;
+  canvas.pen.color:=rtBorder;
+  canvas.Rectangle(0,0,width,height);
 
-  if leftArrowActive then
-  begin
-    canvas.Pen.Color:=clred;
-    canvas.Brush.color:=clblue;
-  end
-  else
-  begin
-    Canvas.pen.color:=clInactiveBorder;
-    Canvas.brush.color:=clInactiveCaption;
-  end;
-  canvas.Polygon([point(Width-(arrowWidth+2), 2), point(Width-(arrowWidth+2), Height-2), point(Width-(arrowWidth*2+2), (Height div 2))]);
-
-  canvas.Pen.Color:=$808080;
-  canvas.Line(0,height-1,0,1);
-  canvas.LineTo(width-1,1);
-  canvas.LineTo(width-1,height-1);
+  arrow(rightArrowActive, [point(Width-arrowWidth, 4), point(Width-arrowWidth, Height-4), point(Width-3, (Height div 2))]);
+  arrow(leftArrowActive, [point(Width-(arrowWidth+2), 4), point(Width-(arrowWidth+2), Height-4), point(Width-(arrowWidth*2), (Height div 2))]);
 end;
 
 procedure TControlWithArrows.MouseDown(Button: TMouseButton; Shift:TShiftState; X,Y:Integer);

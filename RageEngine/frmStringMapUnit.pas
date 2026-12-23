@@ -109,7 +109,7 @@ implementation
 
 { TfrmStringMap }
 
-uses MemoryBrowserFormUnit, ProcessHandlerUnit;
+uses MemoryBrowserFormUnit, ProcessHandlerUnit, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsStop = 'Stop';

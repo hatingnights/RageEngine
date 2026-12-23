@@ -31,6 +31,10 @@ end;
 
 implementation
 
+{$ifdef windows}
+uses ragemsgbox;
+{$endif}
+
 resourcestring
   rsAllocError = 'VirtualAlloc failed to allocate %d bytes. You probably don''t have enough system '
     +'memory free. Either install more RAM, or increase the maximum allowed '

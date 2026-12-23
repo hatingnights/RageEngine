@@ -26,7 +26,6 @@ object MemoryBrowser: TMemoryBrowser
     Align = alTop
     AutoSnap = False
     Beveled = True
-    Color = clBtnFace
     OnCanResize = Splitter1CanResize
     OnMoved = Splitter1Moved
     ParentColor = False
@@ -206,7 +205,7 @@ object MemoryBrowser: TMemoryBrowser
         ClientHeight = 362
         ClientWidth = 213
         Font.Height = -17
-        Font.Name = 'Courier New'
+        Font.Name = 'Consolas'
         ParentFont = False
         TabOrder = 0
         object lblRegisters: TLabel
@@ -232,7 +231,6 @@ object MemoryBrowser: TMemoryBrowser
           Width = 100
           Anchors = [akTop, akLeft, akRight]
           BorderSpacing.Top = 1
-          Brush.Color = clBlack
         end
         object lblFlags: TLabel
           AnchorSideLeft.Control = pnlGeneralRegisters
@@ -256,7 +254,6 @@ object MemoryBrowser: TMemoryBrowser
           Top = 21
           Width = 50
           Anchors = [akTop, akLeft, akRight]
-          Brush.Color = clBlack
         end
         object lblSpecial: TLabel
           AnchorSideLeft.Control = lblRegisters
@@ -281,7 +278,6 @@ object MemoryBrowser: TMemoryBrowser
           Top = 228
           Width = 70
           Anchors = [akTop, akLeft, akRight]
-          Brush.Color = clBlack
         end
         object pnlGeneralRegisters: TPanel
           AnchorSideLeft.Control = sRegisters
@@ -307,7 +303,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'EAX 00000000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -323,7 +319,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'EBX 00000000'
             Font.Height = -17
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -339,7 +335,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'ECX 00000000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -355,7 +351,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'EDX 00000000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -371,7 +367,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'ESI 00000000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -387,7 +383,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'EDI 00000000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -403,7 +399,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'EBP 00000000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -419,7 +415,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'ESP 00000000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -435,7 +431,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 120
             Caption = 'EIP 00000000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             PopupMenu = pmRegisters
@@ -468,7 +464,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 70
             Caption = 'CS 0000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -482,7 +478,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 70
             Caption = 'SS 0000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -496,7 +492,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 70
             Caption = 'DS 0000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -510,7 +506,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 70
             Caption = 'ES 0000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -524,7 +520,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 70
             Caption = 'FS 0000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -538,7 +534,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 70
             Caption = 'GS 0000'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -569,7 +565,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 40
             Caption = 'CF 0'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -583,7 +579,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 40
             Caption = 'PF 0'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -598,7 +594,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 40
             Caption = 'AF 0'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -613,7 +609,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 40
             Caption = 'ZF 0'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -628,7 +624,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 40
             Caption = 'SF 0'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -643,7 +639,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 40
             Caption = 'DF 0'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -658,7 +654,7 @@ object MemoryBrowser: TMemoryBrowser
             Width = 40
             Caption = 'OF 0'
             Font.Height = -16
-            Font.Name = 'Courier New'
+            Font.Name = 'Consolas'
             ParentColor = False
             ParentFont = False
             OnClick = RegisterLabelDblClick
@@ -676,7 +672,7 @@ object MemoryBrowser: TMemoryBrowser
         Width = 22
         Anchors = [akTop, akRight]
         Caption = '>'
-        Font.Name = 'Courier New'
+        Font.Name = 'Consolas'
         OnClick = sbShowFloatsClick
         ParentFont = False
         TabOrder = 1
@@ -701,7 +697,6 @@ object MemoryBrowser: TMemoryBrowser
       Top = 1
       Width = 5
       Align = alRight
-      Color = clBtnFace
       ParentColor = False
       ResizeAnchor = akRight
       Visible = False

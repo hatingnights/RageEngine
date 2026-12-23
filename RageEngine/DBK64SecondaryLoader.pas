@@ -22,6 +22,7 @@ resourcestring
   rsSuccessTheDriverHasBeenLoaded = 'Success. The driver has been loaded thanks to dbvm';
   rsTheDriverFailedToInitialize = 'The driver failed to initialize';
   rsModuleLoaderDailedToMDbk64sysToMemoryap = 'ModuleLoader failed to map dbk64.sys to memory';
+  rsDriverNotIncluded = 'Component not included: the kernel driver (dbk64.sys) is not shipped, so kernel mode features are unavailable.';
   rsErrorWhileTryingToLoadTheDriverAtPart = 'Error while trying to load the driver at part ';
 
 const IRP_MJ_CREATE                   =$00;
@@ -103,6 +104,12 @@ begin
 
     part:=2;
     //ShowMessage('Part 2');
+
+    if not FileExists(CheatEngineDir+'dbk64.sys') then
+    begin
+      showmessage(rsDriverNotIncluded);
+      exit;
+    end;
 
     ml:=TModuleLoader.create(CheatEngineDir+'dbk64.sys');
 

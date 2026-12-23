@@ -682,6 +682,7 @@ type
     fInverseScan: boolean;
     fGUIScanner: boolean;
     fbusyformIsModal: boolean;
+    fsilent: boolean;
 
     //scan params
     fScanOption: TScanoption;
@@ -787,6 +788,7 @@ type
     property LastScanType: TScanType read FLastScanType;
     property ScanresultFolder: string read fScanResultFolder; //read only, it's configured during creation
     property BusyformIsModal: boolean read fbusyformIsModal write fbusyformIsModal;
+    property Silent: boolean read fsilent write fsilent;  //errors stay in GetErrorString, no dialog
     property OnScanDone: TNotifyEvent read fOnScanDone write fOnScanDone;
     property OnScanStart: TNotifyEvent read fOnScanStart write fOnScanStart;
     property OnInitialScanDone: TNotifyEvent read fOnInitialScanDone write fOnInitialScanDone;
@@ -6109,6 +6111,7 @@ end;
 
 procedure TScanController.errorpopup;
 begin
+  if OwningMemScan.Silent then exit;
   {$IFNDEF jni}
   messagedlg(errorstring,mtError,[mbok],0);
   {$ENDIF}
@@ -7904,7 +7907,11 @@ begin
 
   {$IFNDEF jni}
   if haserror2 then
-    MessageBox(0, pchar(errorstring),'Scancontroller cleanup error',  MB_ICONERROR or mb_ok);
+  begin
+    haserror:=true;
+    if not OwningMemScan.Silent then
+      MessageBox(0, pchar(errorstring),'Scancontroller cleanup error',  MB_ICONERROR or mb_ok);
+  end;
   {$ENDIF}
 
   //outputdebugstring('end of scancontroller reached');

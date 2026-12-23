@@ -225,7 +225,7 @@ end;
 
 implementation
 
-uses ProcessHandlerUnit, Parsers, Clipbrd, Globals;
+uses ProcessHandlerUnit, Parsers, Clipbrd, Globals, ragetheme;
 
 resourcestring
   rsDebugSymbolsAreBeingLoaded = 'Debug symbols are being loaded (%d %% (%s))';
@@ -897,7 +897,7 @@ begin
       if symhandler.haserror then
         statusinfolabel.Font.Color:=statusErrorColor
       else
-        statusinfolabel.Font.Color:=clWindowText;
+        statusinfolabel.Font.Color:=rtTextMuted;
 
       statusinfolabel.Caption:=AnsiToUtf8(symhandler.getnamefromaddress(TopAddress,symhandler.showsymbols, symhandler.showmodules,symhandler.showsections , nil,nil,8,false));
     end;
@@ -916,12 +916,12 @@ begin
       if (IntfImage.Width<>offscreenbitmap.width) or (IntfImage.Height<>offscreenbitmap.Height) then
         IntfImage.SetSize(offscreenbitmap.width, offscreenbitmap.height);
 
-      drawer.FillPixels(TColorToFPColor(ColorToRGB(clBtnFace)));
+      drawer.FillPixels(TColorToFPColor(ColorToRGB(rtBgInput)));
     end
     else
     {$endif}
     begin
-      offscreenbitmap.Canvas.Brush.Color:=clBtnFace;
+      offscreenbitmap.Canvas.Brush.Color:=rtBgInput;
       offscreenbitmap.Canvas.FillRect(rect(0,0,offscreenbitmap.Width, offscreenbitmap.Height));
     end;
 
@@ -1363,11 +1363,11 @@ begin
   if loadCEFreeTypeFonts then
   begin
     FTFont:=TFreeTypeFont.Create;
-    FTFont.Name:='Courier New';
+    FTFont.Name:=RageMonoFont;
 
 
     FTFontb:=TFreeTypeFont.Create;
-    FTFontb.Name:='Courier New';
+    FTFontb.Name:=RageMonoFont;
     FTFontb.Style:=[ftsBold];
     FTFontb.Hinted:=false;
 
@@ -1395,7 +1395,7 @@ begin
 //    height:=19;
     parent:=self;
     PopupMenu:=emptymenu;
-    color:=clBtnFace;
+    color:=rtBgInput;
   end;
 
   statusinfolabel:=TLabel.Create(self);
@@ -1419,7 +1419,7 @@ begin
       items.Add(mi);
     end;
 
-    Font.Color:=clWindowText;
+    Font.Color:=rtTextMuted;
 
   end;
 
@@ -1428,14 +1428,14 @@ begin
   begin
     align:=alBottom;
     //autosize:=true;
-    bevelInner:=bvLowered;
-    bevelOuter:=bvLowered;
-    Color:=colorset.TextBackground;
+    bevelInner:=bvNone;
+    bevelOuter:=bvNone;
+    Color:=rtBgRaised;
 
     ParentFont:=false;
     Font.Charset:=DEFAULT_CHARSET;
-    Font.Color:=clBtnText;
-    Font.Name:='Courier New';
+    Font.Color:=rtTextMuted;
+    Font.Name:=RageMonoFont;
     Font.Style:=[];
 
     parent:=self;
@@ -1499,7 +1499,7 @@ begin
     //header.ParentFont:=false;
     PopupMenu:=emptymenu;
 
-    font.color:=clWindowtext;
+    font.color:=rtTextMuted;
 
     name:='Header';
   end;
@@ -1586,78 +1586,45 @@ begin
 end;
 
 procedure TDisassemblerview.getDefaultColors(var c: Tdisassemblerviewcolors);
-var defaultHexColor: TColor;
+
+  procedure row(state: TDisassemblerViewColorsState; background, text: TColor; selected: boolean);
+  begin
+    c[state].backgroundcolor:=background;
+    c[state].normalcolor:=text;
+    if selected then
+    begin
+      c[state].registercolor:=rtCodeRegisterSel;
+      c[state].symbolcolor:=rtCodeSymbolSel;
+      c[state].hexcolor:=rtCodeNumberSel;
+    end
+    else
+    begin
+      c[state].registercolor:=rtCodeRegister;
+      c[state].symbolcolor:=rtCodeSymbol;
+      c[state].hexcolor:=rtCodeNumber;
+    end;
+  end;
+
 begin
   //setup the default colors:
-  if ShouldAppsUseDarkMode() then
-    defaultHexColor:=$ff7f00
-  else
-    defaultHexColor:=clBlue;
+  row(csNormal, rtBgInput, rtText, false);
+  row(csHighlighted, rtBgSelected, rtTextSelected, true);
+  row(csSecondaryHighlighted, rtBgHover, rtTextSelected, true);
 
-  c[csNormal].backgroundcolor:=clBtnFace;
-  c[csNormal].normalcolor:=clWindowText;
-  c[csNormal].registercolor:=clRed;
-  c[csNormal].symbolcolor:=clGreen;
-  if ShouldAppsUseDarkMode() then
-    c[csNormal].hexcolor:=$ff7f00 //inccolor(clBlue,18)
-  else
-    c[csNormal].hexcolor:=clBlue;
-
-
-  c[csHighlighted].backgroundcolor:=clHighlight;
-  c[csHighlighted].normalcolor:=clHighlightText;
-  c[csHighlighted].registercolor:=clRed;
-  c[csHighlighted].symbolcolor:=clLime;
-  c[csHighlighted].hexcolor:=clYellow;
-
-  c[csSecondaryHighlighted].backgroundcolor:=clGradientActiveCaption;
-  c[csSecondaryHighlighted].normalcolor:=clHighlightText;
-  c[csSecondaryHighlighted].registercolor:=clRed;
-  c[csSecondaryHighlighted].symbolcolor:=clBlue;
-  c[csSecondaryHighlighted].hexcolor:=clOlive;
-
-  c[csBreakpoint].backgroundcolor:=clRed;
-  c[csBreakpoint].normalcolor:=clBlack;
-  c[csBreakpoint].registercolor:=clGreen;
-  c[csBreakpoint].symbolcolor:=clLime;
-  c[csBreakpoint].hexcolor:=clBlue;
-
-  c[csHighlightedbreakpoint].backgroundcolor:=clGreen;
-  c[csHighlightedbreakpoint].normalcolor:=clWhite;
-  c[csHighlightedbreakpoint].registercolor:=clRed;
-  c[csHighlightedbreakpoint].symbolcolor:=clLime;
-  c[csHighlightedbreakpoint].hexcolor:=clBlue;
-
-  c[csSecondaryHighlightedbreakpoint].backgroundcolor:=clGreen;
-  c[csSecondaryHighlightedbreakpoint].normalcolor:=clWhite;
-  c[csSecondaryHighlightedbreakpoint].registercolor:=clRed;
-  c[csSecondaryHighlightedbreakpoint].symbolcolor:=clLime;
-  c[csSecondaryHighlightedbreakpoint].hexcolor:=clBlue;
+  row(csBreakpoint, rtBgBreakpoint, rtTextOnBreakpoint, true);
+  row(csHighlightedbreakpoint, rtBgBreakpointSelected, rtText, true);
+  row(csSecondaryHighlightedbreakpoint, rtBgBreakpointSelected, rtText, true);
 
   //ultimap2
-  c[csUltimap].backgroundcolor:=clYellow;
-  c[csUltimap].normalcolor:=clBlack;
-  c[csUltimap].registercolor:=clGreen;
-  c[csUltimap].symbolcolor:=clBlue;
-  c[csUltimap].hexcolor:=clBlue;
+  row(csUltimap, rtBgMarked, rtTextOnMarked, true);
+  row(csHighlightedUltimap, rtBgMarkedSelected, rtText, true);
+  row(csSecondaryHighlightedUltimap, rtBgMarkedSelected, rtText, true);
 
-  c[csHighlightedUltimap].backgroundcolor:=clGreen;
-  c[csHighlightedUltimap].normalcolor:=clWhite;
-  c[csHighlightedUltimap].registercolor:=clRed;
-  c[csHighlightedUltimap].symbolcolor:=clLime;
-  c[csHighlightedUltimap].hexcolor:=clBlue;
+  jlConditionalJumpColor:=rtJumpConditional;
+  jlUnconditionalJumpColor:=rtJumpAlways;
+  jlCallColor:=rtJumpCall;
 
-  c[csSecondaryHighlightedUltimap].backgroundcolor:=clGreen;
-  c[csSecondaryHighlightedUltimap].normalcolor:=clWhite;
-  c[csSecondaryHighlightedUltimap].registercolor:=clRed;
-  c[csSecondaryHighlightedUltimap].symbolcolor:=clLime;
-  c[csSecondaryHighlightedUltimap].hexcolor:=clBlue;
-
-  jlConditionalJumpColor:=clRed;
-  jlUnconditionalJumpColor:=clGreen;
-  jlCallColor:=clYellow;
-
-  statusErrorColor:=clred;
+  statusErrorColor:=rtDanger;
 end;
 
 

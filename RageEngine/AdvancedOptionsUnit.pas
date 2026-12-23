@@ -161,7 +161,7 @@ resourcestring
 
 implementation
 
-uses MainUnit, MemoryBrowserFormUnit,
+uses ragetheme, MainUnit, MemoryBrowserFormUnit,
   inputboxtopunit,
 
   formChangedAddresses,
@@ -445,7 +445,7 @@ begin
 
   if (code[item.index]<>nil) and code[item.index].changed then
   begin
-    sender.Canvas.Font.Color:=clred;
+    sender.Canvas.Font.Color:=rtDanger;
     sender.Canvas.Font.Style:=sender.canvas.font.style+[fsBold];
   end;
 
@@ -583,6 +583,8 @@ begin
 end;
 
 procedure TAdvancedOptions.FormShow(Sender: TObject);
+var
+  outer: integer;   // height including the title bar and the frame
 begin
   if loadedFormPosition=false then
   begin
@@ -590,10 +592,13 @@ begin
     Left := mainform.left - Width;
     Top := mainform.Top + mainform.Height - Height;
 
-    if (Left < 0) or (Top + Height > screen.Height) then
+    // the whole window on screen, title bar included: its OK button is at the bottom
+    outer := Height + LCLIntf.GetSystemMetrics(SM_CYCAPTION) + 2 * LCLIntf.GetSystemMetrics(SM_CYSIZEFRAME);
+    if (Left < 0) or (Top + outer > screen.WorkAreaRect.Bottom) then
     begin
       left := 0;
-      Top := screen.Height - advancedoptions.Height;
+      Top := screen.WorkAreaRect.Bottom - outer;
+      if Top < 0 then Top := 0;
     end;
 
     loadedFormPosition:=true;
@@ -1098,7 +1103,7 @@ begin
        pausebutton.Hint:=rsResumeTheGame+pausehotkeystring;
 
       red:=false;
-      mainform.ProcessLabel.font.Color:=clred;
+      mainform.ProcessLabel.font.Color:=rtDanger;
 
       plabel:=mainform.ProcessLabel.Caption;
       mainform.ProcessLabel.Caption:=mainform.ProcessLabel.Caption+' ('+rsPaused+')';
@@ -1128,7 +1133,7 @@ begin
       pausebutton.Hint:=rsPauseTheGame+pausehotkeystring;
 
       timer1.Enabled:=false;
-      mainform.ProcessLabel.Font.Color:=clWindowtext;
+      mainform.ProcessLabel.Font.Color:=rtText;
       mainform.ProcessLabel.Caption:=plabel;
     end;
 
@@ -1242,12 +1247,12 @@ procedure TAdvancedOptions.Timer1Timer(Sender: TObject);
 begin
   if red then
   begin
-    mainform.ProcessLabel.Font.Color:=clred;
+    mainform.ProcessLabel.Font.Color:=rtDanger;
     red:=false;
   end
   else
   begin
-    mainform.ProcessLabel.Font.Color:=clGreen;
+    mainform.ProcessLabel.Font.Color:=rtSuccess;
     reD:=true;
   end;
 end;

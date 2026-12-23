@@ -52,6 +52,17 @@ begin
   OutputDebugString('p3');
 end;
 
+procedure setDPIUnaware;
+//the manifest already declares the process DPI aware and that can not be undone, but windows created
+//by this thread from now on can still be unaware (Windows 10 1607 and later)
+var
+  SetThreadDpiAwarenessContext: function(context: THandle): THandle; stdcall;
+begin
+  farproc(SetThreadDpiAwarenessContext):=GetProcAddress(GetModuleHandle('user32.dll'),'SetThreadDpiAwarenessContext');
+  if assigned(SetThreadDpiAwarenessContext) then
+    SetThreadDpiAwarenessContext(THandle(-1)); //DPI_AWARENESS_CONTEXT_UNAWARE
+end;
+
 var
   i: integer;
   //istrainer: boolean;
@@ -77,25 +88,15 @@ initialization
 
   if not hassetdpiaware then
   begin
-    //check the registry
+    //check the registry (the same key the settings dialog writes, see strCheatEngine in MainUnit2)
     r := TRegistry.Create;
     r.RootKey := HKEY_CURRENT_USER;
 
-    if r.OpenKey('\Software\'+{$ifdef altname}'Runtime Modifier'{$else}'Cheat Engine'{$endif},false) then
-    begin
-      if (r.ValueExists('DPI Aware')=false) or r.ReadBool('DPI Aware') then
-        setDPIAware;
-    end
+    if r.OpenKeyReadOnly('\Software\'+{$ifdef altname}'Runtime Modifier'{$else}'RageEngine'{$endif}) and
+       r.ValueExists('DPI Aware') and (r.ReadBool('DPI Aware')=false) then
+      setDPIUnaware
     else
-    begin
-      //first time CE is ran, and not a trainer.
-      if r.OpenKey('\Software\'+{$ifdef altname}'Runtime Modifier'{$else}'Cheat Engine'{$endif},true) then
-      begin
-        //I do have access
-        setDPIAware; //default config is enabled
-        r.WriteBool('DPI Aware', true);
-      end;
-    end;
+      setDPIAware; //default config is enabled
 
     r.free;
     r:=nil;

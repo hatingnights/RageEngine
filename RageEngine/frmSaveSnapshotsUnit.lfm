@@ -86,7 +86,6 @@ object frmSaveSnapshots: TfrmSaveSnapshots
       Top = 1
       Width = 50
       Caption = 'Select all'
-      Font.Color = clBlue
       Font.Style = [fsBold, fsUnderline]
       ParentColor = False
       ParentFont = False
@@ -117,7 +116,6 @@ object frmSaveSnapshots: TfrmSaveSnapshots
       Top = 16
       Width = 64
       Caption = 'Deselect all'
-      Font.Color = clBlue
       Font.Style = [fsBold, fsUnderline]
       ParentColor = False
       ParentFont = False

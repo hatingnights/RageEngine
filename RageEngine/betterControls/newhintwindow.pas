@@ -18,13 +18,13 @@ type
 
 implementation
 
-uses bettercontrols;
+uses bettercontrols, ragetheme;
 
 constructor TNewHintwindow.Create(AOwner: TComponent);
 begin
   inherited create(AOwner);
-  Color := clWindow;
-  font.color:=clWindowtext;
+  Color := rtBgRaised;
+  font.color:=rtText;
 end;
 
 end.

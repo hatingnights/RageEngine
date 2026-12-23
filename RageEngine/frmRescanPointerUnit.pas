@@ -7,7 +7,7 @@ interface
 uses
   LCLIntf, Messages, SysUtils, Classes, Graphics, Controls, Forms, Dialogs,
   StdCtrls, ExtCtrls, LResources, EditBtn, contnrs, cefuncproc, symbolhandler,
-  multilineinputqueryunit, lua, lualib, lauxlib, registry, resolve, betterControls;
+  multilineinputqueryunit, lua, lualib, lauxlib, registry, resolve, betterControls, ragetheme;
 
 type
 
@@ -532,7 +532,7 @@ begin
     offset:=symhandler.getAddressFromName(edtNewBase.text)-strtoint('$'+lblOriginalBase.Caption);
     edtNewBase.font.color:=clDefault
   except
-    edtNewBase.font.color:=clred;
+    edtNewBase.font.color:=rtDanger;
   end;
 end;
 

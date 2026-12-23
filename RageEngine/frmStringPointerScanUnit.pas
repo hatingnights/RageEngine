@@ -19,7 +19,7 @@ uses
   Classes, SysUtils, FileUtil, LResources, Forms, Controls, Graphics, Dialogs,
   StdCtrls, ExtCtrls, ComCtrls, CEFuncProc, NewKernelHandler, frmStringMapUnit,
   MemFuncs, AvgLvlTree, Menus, bigmemallochandler, math, maps, oldRegExpr,
-  symbolhandler, commonTypeDefs, lmessages, LCLIntf, betterControls, DPIHelper;
+  symbolhandler, commonTypeDefs, lmessages, LCLIntf, betterControls, ragetheme, DPIHelper;
 
 const
   wm_sps_done=wm_user+1;
@@ -360,7 +360,7 @@ implementation
 
 { TfrmStringPointerScan }
 
-uses frmStructPointerRescanUnit, MemoryBrowserFormUnit, ProcessHandlerUnit, Parsers;
+uses frmStructPointerRescanUnit, MemoryBrowserFormUnit, ProcessHandlerUnit, Parsers, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsGeneratingStringmap = 'Generating stringmap';
@@ -1805,7 +1805,7 @@ begin
   defaultdraw:=true;
 
   if item.data<>nil then
-    sender.Canvas.Font.Color:=clblue;
+    sender.Canvas.Font.Color:=rtInfo;
 end;
 
 

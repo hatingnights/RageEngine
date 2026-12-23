@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, FileUtil, Forms, Controls, Graphics, Dialogs, StdCtrls,
-  ExtCtrls, betterControls;
+  ExtCtrls, betterControls, ragetheme;
 
 type
 
@@ -237,7 +237,7 @@ begin
   if btnok.enabled=false then
   begin
     lblPhysicalAddress.caption:='Physical Address=invalid';
-    lblPhysicalAddress.font.color:=clRed;
+    lblPhysicalAddress.font.color:=rtDanger;
   end;
   {$endif}
 end;

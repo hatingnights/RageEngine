@@ -1,6 +1,46 @@
 # Changelog
 
-## 2.0.0-preview.2 (unreleased)
+## 2.0.0-preview.3 (pre-release)
+
+### Changed: the look
+* One palette, written in one place (`betterControls/ragetheme.pas`): neutral dark surfaces, a single orange accent, and green, yellow, red and blue only where they mean something. `tools/check_theme.py` (in `verify.ps1` and CI) fails on a colour written anywhere else.
+* Main window rearranged: a toolbar with new monochrome icons, the result list beside the scan options, the progress bar only while a scan runs, a flat status bar, no large logo.
+* Flat check boxes, radio buttons, fields, lists, headers, tabs and buttons. Unchecked boxes no longer look checked.
+* Memory viewer, script editors, structure dissect and the other windows use the same colours; Consolas for addresses and code.
+* Message and confirmation boxes are dark too, with the same keys and results as the Windows ones.
+* Menu, list and toolbar icons are monochrome; colour is kept for delete, stop, breakpoint and run.
+* Start, Stop and Revoke are enabled only when they apply; tidier *Add address* and *Pointer scan* dialogs.
+* Colours saved by older versions are ignored once (fonts and every other choice are kept).
+* The dashboard no longer opens at startup unless you turn the setting on.
+
+### Added
+* MCP server API 3.0: 69 tools (processes, memory, code, scans, pointer scan, structures, address table, typed writes with undo, Auto Assembler, patches, debugger watches and stepping, Lua), resources and prompts.
+* Per-process access with levels (`inspect`, `modify`, `control`, `script`), approved by a person in a request window or from the menu; revoke from the menu, status bar, palette or Manager; *Undo AI changes*; *AI Access* page in the Manager.
+* Opt-in auto-approval of AI access requests (off by default), with `script` as a separate option; indicator in the status bar and the Manager; a revoke by the person suspends it; imported settings never switch it on.
+* MCP protocol 2026-07-28 (stateless), with 2025-11-25 and 2025-06-18; progress over SSE and cancellation.
+* The stdio bridge reads the token from a session file, so client configurations survive restarts; parallel requests and cancellation.
+
+### Changed
+* The old tool names `get_engine_info`, `get_engine_status`, `get_capabilities`, `get_diagnostics` and `get_session_info` are replaced by `get_status`. `GET /mcp` answers 405. `tools/list` lists every tool whatever the access.
+
+### Fixed
+* Random crashes from the shared, unlocked node list of the AVL trees used by the symbol loader and other threads (`ragetreefix.pas`).
+* MCP server: Stop and Restart froze the window until another client connected; a failed start was reported as success and blocked every later start; grants survived a restart; closing the application did not stop the server.
+* MCP server: a request body longer than its `Content-Length` crashed the program before authentication.
+* Starting the server no longer discards the activity log and the snapshots.
+* MCP Manager and dashboard lists keep selection and scroll position; the Manager follows the configured port and refresh interval; bookmarks past the first 100 are listed and exported.
+* Python bridge: non-ASCII text on Windows, and responses over 1 MiB.
+* `analyze_pe_file`: UNC and device paths written with forward slashes are refused; `inspect_buffer` no longer fails on NaN.
+* "DPI Aware" option (now read from RageEngine's registry key, and effective when off).
+* `main.lua` and `defines.lua` are loaded from the program folder only; starting from another folder no longer shows an error.
+* Speedhack, VEH debugger, `{$luacode}`, allocation hook and window hook: their DLLs are now built. The speedhack no longer requires the C compiler.
+* Resuming a saved pointer scan read its settings shifted by four bytes.
+* Command palette runs the command after closing; a locked settings file no longer prevents startup; trainers no longer open the dashboard or start the server.
+* Exe trainer generator uses the RageEngine file names and disables the standalone size, whose second stage is not shipped.
+* Missing components (C compiler, Mono/.NET collectors, kernel driver) are reported as not included; tutorial entries are hidden.
+* `scripts/build.ps1` writes to `dist/build/`; `scripts/verify.ps1 -Build` builds clean; the live tests only touch their own process and restore clipboard and registry.
+
+## 2.0.0-preview.2 (pre-release)
 
 ### Added
 * Settings manager (`ragesettings.pas`, `frmRageSettings.pas`, `docs/SETTINGS.md`): typed settings with ranges, search, reset per category/all, import/export, atomic save, schema migration (v0/v1 files), corrupt-file fallback. Ten settings, each wired to real behaviour.

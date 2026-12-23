@@ -11,8 +11,57 @@ var SL: TStringList;
 begin
   SL := TStringList.Create; try SL.Text := T; SL.SaveToFile(P); finally SL.Free; end;
 end;
+{ Auto-approval of AI requests: off by default, off after a reset, never switched on by a file. }
+procedure Guarded(const P: string);
+var
+  S, F: TRageSettings;
+  Pending: TStringList;
+  Err: string;
+  I: Integer;
+begin
+  S := TRageSettings.Create(P);
+  F := TRageSettings.Create(P);
+  Pending := TStringList.Create;
+  try
+    Check(not S.GetBool('mcp.auto_approve') and not S.GetBool('mcp.auto_approve_script'), 'auto-approval off by default');
+    Check(IsGuardedSetting('mcp.auto_approve') and IsGuardedSetting('mcp.auto_approve_script') and
+      not IsGuardedSetting('mcp.autostart'), 'which settings are guarded');
+    for I := 0 to S.Count - 1 do Pending.Values[S.DefAt(I).Key] := S.GetStr(S.DefAt(I).Key);
+    F.SetValue('mcp.auto_approve', 'true', Err);
+    F.SetValue('mcp.auto_approve_script', 'true', Err);
+    F.SetValue('mcp.port', '22000', Err);
+    Check(MergeImported(F, Pending) = 2, 'an imported file is held back on both');
+    Check((Pending.Values['mcp.auto_approve'] = 'false') and (Pending.Values['mcp.auto_approve_script'] = 'false')
+      and (Pending.Values['mcp.port'] = '22000'), 'the rest of the file is applied');
+    Pending.Values['mcp.auto_approve'] := 'true';   // the person ticked it and confirmed
+    Check((MergeImported(F, Pending) = 1) and (Pending.Values['mcp.auto_approve'] = 'true') and
+      (Pending.Values['mcp.auto_approve_script'] = 'false'), 'a file adds nothing to what the person switched on');
+    F.SetValue('mcp.auto_approve', 'false', Err);
+    F.SetValue('mcp.auto_approve_script', 'false', Err);
+    Check((MergeImported(F, Pending) = 0) and (Pending.Values['mcp.auto_approve'] = 'false'), 'a file may switch it off');
+    Pending.Values['mcp.auto_approve'] := 'false';
+    Pending.Values['mcp.auto_approve_script'] := 'true';
+    NormalizeGuarded(Pending);
+    Check(Pending.Values['mcp.auto_approve_script'] = 'false', 'script means nothing without the first');
+    S.SetValue('mcp.auto_approve', 'true', Err);
+    S.SetValue('mcp.auto_approve_script', 'true', Err);
+    Check(S.Save(Err) and F.Reload(Err) and F.GetBool('mcp.auto_approve') and F.GetBool('mcp.auto_approve_script'),
+      'persisted');
+    S.ResetCategory('MCP');
+    Check(not S.GetBool('mcp.auto_approve') and not S.GetBool('mcp.auto_approve_script'), 'reset switches them off');
+    S.SetValue('mcp.auto_approve', 'true', Err);
+    S.ResetAll;
+    Check(not S.GetBool('mcp.auto_approve'), 'reset all too');
+  finally
+    Pending.Free;
+    F.Free;
+    S.Free;
+  end;
+end;
+
 var
   S, S2: TRageSettings; Err, Dir, P: string; R: TLoadReport; Doc: TJSONData; L: TStringList;
+  Lock: TFileStream;
 begin
   Dir := IncludeTrailingPathDelimiter(GetTempDir) + 'rage-settings-test';
   ForceDirectories(Dir);
@@ -46,10 +95,10 @@ begin
   Check(S.Reload(Err) and (S.GetInt('mcp.port') = 19000) and S.GetBool('mcp.autostart') and S.LastReport.Migrated, 'migrate v1 nested');
   // migration: v0 flat legacy keys + junk
   S.ResetAll;
-  WriteFile(P, '{"mcp_port":19001,"show_dashboard":false,"mystery":1,"refresh_ms":99999}');
+  WriteFile(P, '{"mcp_port":19001,"show_dashboard":true,"mystery":1,"refresh_ms":99999}');
   Check(S.Reload(Err), 'migrate v0 loads');
   R := S.LastReport;
-  Check((S.GetInt('mcp.port') = 19001) and not S.GetBool('general.show_dashboard'), 'v0 keys mapped');
+  Check((S.GetInt('mcp.port') = 19001) and S.GetBool('general.show_dashboard'), 'v0 keys mapped');
   Check((R.Unknown = 1) and (R.Rejected = 1) and (S.GetInt('performance.refresh_ms') = 1000), 'unknown dropped, out of range rejected');
   // corrupt / hostile files
   WriteFile(P, '{not json');
@@ -67,7 +116,23 @@ begin
   R := S.ApplyJson(TJSONObject(Doc));
   Check((S.GetInt('mcp.port') = 21000) and (R.Rejected = 0), 'import applies export');
   Doc.Free;
+  // a file held open by another program leaves the defaults and does not raise
+  S.ResetAll;
+  WriteFile(P, '{"schema_version":2,"values":{"mcp.port":23000}}');
+  Lock := TFileStream.Create(P, fmOpenRead or fmShareExclusive);
+  try
+    try
+      Check(not S.Reload(Err) and (Err <> '') and (S.GetInt('mcp.port') = 18337), 'locked file keeps defaults: ' + Err);
+    except
+      on E: Exception do Check(False, 'locked file raised ' + E.ClassName);
+    end;
+  finally
+    Lock.Free;
+  end;
+  Check(S.Reload(Err) and (S.GetInt('mcp.port') = 23000), 'the same file loads once released');
   S.Free;
+  DeleteFile(P);
+  Guarded(P);
   if Fails > 0 then Halt(1);
   WriteLn('ALL PASS');
 end.

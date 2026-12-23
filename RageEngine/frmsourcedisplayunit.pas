@@ -79,7 +79,7 @@ implementation
 
 uses maps, debughelper, cedebugger, CEFuncProc, SynHighlighterAA,
   debuggertypedefinitions, sourcecodehandler, ProcessHandlerUnit, byteinterpreter,
-  commonTypeDefs, NewKernelHandler, globals;
+  commonTypeDefs, NewKernelHandler, globals, newSynEdit;
 
 { TfrmSourceDisplay }
 
@@ -219,12 +219,7 @@ end;
 procedure TfrmSourceDisplay.FormCreate(Sender: TObject);
 begin
   SynCppSyn1.loadFromRegistryDefault;
-  seSource.Color:=colorset.TextBackground;
-  seSource.Font.color:=colorset.FontColor;
-  seSource.Gutter.Color:=clBtnFace;
-  seSource.Gutter.LineNumberPart.MarkupInfo.Background:=clBtnFace;
-  seSource.Gutter.SeparatorPart.MarkupInfo.Background:=clBtnFace;
-  seSource.LineHighlightColor.Background:=ColorToRGB(seSource.Color) xor $212121;
+  RageStyleEditor(seSource);
 
   LoadedPosition:=LoadFormPosition(self);
 
