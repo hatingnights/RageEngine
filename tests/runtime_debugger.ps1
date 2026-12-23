@@ -32,15 +32,20 @@ local function work()
   local health = info:match('"health":"([^"]+)"')
   local counter = info:match('"counter":"([^"]+)"')
 
-  -- the program takes 7 from health when told to; true when it did and goes on running
+  -- the program takes 7 from health when told to; true when it did and goes on running, else what was seen
   local function write()
     local before = readInteger(health)
-    if not before then return false end
+    if not before then return 'the program is gone' end
     local c = io.open(dir .. '\\command.txt', 'w') c:write('hit') c:close()
-    pump(1200)
-    local ticks = readInteger(counter)
+    local start = getTickCount()
+    repeat pump(100) until readInteger(health) ~= before or getTickCount() - start > 5000
+    local after, ticks = readInteger(health), readInteger(counter)
     pump(500)
-    return readInteger(health) == before - 7 and (readInteger(counter) or 0) > (ticks or 0)
+    local now = readInteger(counter)
+    if after == before - 7 and (now or 0) > (ticks or 0) then return true end
+    local pending = io.open(dir .. '\\command.txt') if pending then pending:close() end
+    return string.format('health %s -> %s, counter %s -> %s, command still there %s',
+      tostring(before), tostring(after), tostring(ticks), tostring(now), tostring(pending ~= nil))
   end
 
   local record = getAddressList().createMemoryRecord()
@@ -76,6 +81,10 @@ local function work()
   debugProcess(1)            -- the Windows debugger: the one that uses the debug registers
   pump(1500)
   say('debugging=' .. tostring(debug_isDebugging()))
+  -- a known issue: attaching can leave a 32 bit program frozen; said apart, so it is not taken for another
+  local ticks = readInteger(counter)
+  pump(500)
+  say('running_after_attach=' .. tostring((readInteger(counter) or 0) > (ticks or 0)))
   search('first')
   search('second')
   detachIfPossible()
@@ -124,6 +133,7 @@ try {
     $null = Wait-Until { (Read-Log) -contains 'done' } 90
 
     Check-Line "$a`: debugger attached" 'debugging=true'
+    Check-Line "$a`: the program runs on after attaching (known issue, not always)" 'running_after_attach=true'
     Check-Line "$a`: the code finder records the write" 'first_hits=1'
     Check-Line "$a`: and the program goes on" 'first_write=true'
     Check-Line "$a`: after Stop no breakpoint is listed" 'first_left=0'

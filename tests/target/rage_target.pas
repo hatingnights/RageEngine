@@ -60,18 +60,22 @@ asm
   ret
 end;
 
+{ Written aside and then moved into place: a test that pauses the process must never find the file
+  half written. The move is skipped while the reader has the old one open; the next turn writes again. }
 procedure WriteText(const Name, Text: string);
 var
   H: THandle;
-  S: AnsiString;
+  S, Part: AnsiString;
   Written: DWORD;
 begin
   S := Text;
-  H := CreateFileA(PAnsiChar(AnsiString(Folder + Name)), GENERIC_WRITE, FILE_SHARE_READ, nil, CREATE_ALWAYS, 0, 0);
+  Part := AnsiString(Folder + Name + '.part');
+  H := CreateFileA(PAnsiChar(Part), GENERIC_WRITE, FILE_SHARE_READ, nil, CREATE_ALWAYS, 0, 0);
   if H = INVALID_HANDLE_VALUE then Exit;
   Written := 0;
   if S <> '' then WriteFile(H, S[1], Length(S), Written, nil);
   CloseHandle(H);
+  MoveFileExA(PAnsiChar(Part), PAnsiChar(AnsiString(Folder + Name)), MOVEFILE_REPLACE_EXISTING);
 end;
 
 function Hex(P: Pointer): string;

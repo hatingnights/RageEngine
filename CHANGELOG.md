@@ -9,6 +9,7 @@
 * `tests/runtime_debugger.ps1` follows *Find out what writes to this address* through two searches and a detach, on a 64 and a 32 bit program; `tests/debugregs_test.pas` covers the register values.
 
 ### Known issues
+* Attaching the debugger to a 32 bit program now and then leaves it frozen (2 to 3 times in 50 in a test); restart the program. 2.0.0 does the same.
 * Seen once, in one full test run, and not again in 160 further rounds: revoking MCP access while a write watch was running left the test program with an error.
 
 ## 2.0.0
