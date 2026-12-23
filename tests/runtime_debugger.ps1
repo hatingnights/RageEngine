@@ -40,7 +40,9 @@ local function work()
     local start = getTickCount()
     repeat pump(100) until readInteger(health) ~= before or getTickCount() - start > 5000
     local after, ticks = readInteger(health), readInteger(counter)
-    pump(500)
+    -- the debugger may still hold the hit (the code finder is filling its list): give it time to let go
+    local from = getTickCount()
+    repeat pump(100) until (readInteger(counter) or 0) > (ticks or 0) or getTickCount() - from > 3000
     local now = readInteger(counter)
     if after == before - 7 and (now or 0) > (ticks or 0) then return true end
     local pending = io.open(dir .. '\\command.txt') if pending then pending:close() end
