@@ -216,7 +216,7 @@ uses CEDebugger, KernelDebugger, formsettingsunit, FormDebugStringsUnit,
      pluginexports, networkInterfaceApi, ProcessHandlerUnit, Globals, LuaCaller,
      vmxfunctions, LuaHandler, frmDebuggerAttachTimeoutUnit, DBVMDebuggerInterface,
      symbolhandlerstructs, contexthandler, GDBServerDebuggerInterface,
-     gdbserverconnectdialog, LazLogger, {$ifdef windows}ragemsgbox{$endif};
+     gdbserverconnectdialog, LazLogger, ragedebugregs, {$ifdef windows}ragemsgbox{$endif};
 
 //-----------Inside thread code---------
 
@@ -1082,7 +1082,7 @@ begin
             {$ifdef windows}
             if CurrentDebuggerInterface is TWindowsDebuggerInterface then
             begin
-              if (currentthread.context.Dr6<>0) and (word(currentthread.context.dr6)<>$0ff0) then
+              if DebugEventPending(currentthread.context.Dr6) then
               begin
                 //the breakpoint in this thread can not be touched yet. Leave it activated
                 //(touching the DR registers with setthreadcontext clears DR6 in win7 )
@@ -1127,7 +1127,7 @@ begin
                 {$ifdef windows}
                 if CurrentDebuggerInterface is TWindowsDebuggerInterface then
                 begin
-                  if (currentthread.context.Dr6<>0) and (word(currentthread.context.dr6)<>$0ff0) then
+                  if DebugEventPending(currentthread.context.Dr6) then
                   begin
                     //the breakpoint in this thread can not be touched yet. Leave it activated
                     currentthread.needstocleanup:=true;
@@ -1380,7 +1380,7 @@ begin
         {$ifdef windows}
         if CurrentDebuggerInterface is TWindowsDebuggerInterface then
         begin
-          if (currentthread.context.Dr6<>0) and (word(currentthread.context.dr6)<>$0ff0) then
+          if DebugEventPending(currentthread.context.Dr6) then
           begin
             //the breakpoint in this thread can not be deactivated yet. Leave it activated
             //(touching the DR registers with setthreadcontext clears DR6 in win7 )
@@ -1438,7 +1438,7 @@ begin
             {$ifdef windows}
             if CurrentDebuggerInterface is TWindowsDebuggerInterface then
             begin
-              if (currentthread.context.Dr6<>0) and (word(currentthread.context.dr6)<>$0ff0) then
+              if DebugEventPending(currentthread.context.Dr6) then
               begin
                 //the breakpoint in this thread can not be deactivated yet. Leave it activated
                 //(touching the DR registers with setthreadcontext clears DR6 in win7 )

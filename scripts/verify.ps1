@@ -10,7 +10,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $failed = @()
 if ($Build) { & "$PSScriptRoot\build.ps1" -Config Release }
 foreach ($t in 'core_test', 'settings_test', 'pe_test', 'psresume_test', 'mcphttp_test', 'mcpsafety_test',
-    'pointerscan_test', 'treefix_test') {
+    'pointerscan_test', 'treefix_test', 'debugregs_test') {
   & $fpc -Mobjfpc -Sh -B "-Fu$root\RageEngine" "-FE$out" "-FU$out" "$root\tests\$t.pas" | Out-Null
   if ($LASTEXITCODE -ne 0) { $failed += "$t (compile)"; continue }
   if ($t -eq 'pe_test') {
@@ -58,7 +58,7 @@ else { Write-Host 'tcc_test skipped: TCC is not built (use -Build)' }
 & python -I "$root\tools\check_theme.py" $root
 if ($LASTEXITCODE -ne 0) { $failed += 'check_theme' }
 if (-not $SkipRuntime) {
-  foreach ($t in 'runtime_mcp', 'runtime_settings', 'runtime_dlls', 'runtime_components') {
+  foreach ($t in 'runtime_mcp', 'runtime_settings', 'runtime_dlls', 'runtime_components', 'runtime_debugger') {
     Write-Host "== $t"
     $global:LASTEXITCODE = 0
     try { & "$root\tests\$t.ps1" } catch { Write-Host $_; $global:LASTEXITCODE = 1 }

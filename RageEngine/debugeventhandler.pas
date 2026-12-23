@@ -197,7 +197,7 @@ uses foundcodeunit, DebugHelper, MemoryBrowserFormUnit, frmThreadlistunit,
      networkInterface, networkInterfaceApi, ProcessHandlerUnit, globals,
      UnexpectedExceptionsHelper, frmcodefilterunit, frmBranchMapperUnit, LuaHandler,
      LazLogger, Dialogs, vmxfunctions, DebuggerInterface, DBVMDebuggerInterface,
-     formChangedAddresses, iptnative, commonTypeDefs, GDBServerDebuggerInterface, {$ifdef windows}ragemsgbox{$endif};
+     formChangedAddresses, iptnative, commonTypeDefs, GDBServerDebuggerInterface, ragedebugregs, {$ifdef windows}ragemsgbox{$endif};
 
 resourcestring
   rsDebugHandleAccessViolationDebugEventNow = 'Debug HandleAccessViolationDebugEvent now';
@@ -2636,7 +2636,7 @@ begin
       //if currentthread.needstocleanup then
       currentthread.fillContext;
 
-      if (not TDebuggerthread(debuggerthread).usesGlobalDebug) and (processhandler.SystemArchitecture=archX86) and ((dwContinueStatus=DBG_CONTINUE) or (currentThread.context^.Dr6=0) or (word(currentThread.context^.dr6)=$0ff0)) then
+      if (not TDebuggerthread(debuggerthread).usesGlobalDebug) and (processhandler.SystemArchitecture=archX86) and ((dwContinueStatus=DBG_CONTINUE) or (not DebugEventPending(currentThread.context^.Dr6))) then
       begin
         //continued or not an unhandled debug register exception
         if (processhandler.SystemArchitecture=archX86) and (currentthread.context_dr6<>nil) then

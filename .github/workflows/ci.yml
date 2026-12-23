@@ -25,7 +25,7 @@ jobs:
           $out = Join-Path $env:RUNNER_TEMP 'fpc-out'
           New-Item -ItemType Directory -Force $out | Out-Null
           foreach ($t in 'core_test', 'settings_test', 'psresume_test', 'mcphttp_test', 'mcpsafety_test',
-              'pointerscan_test', 'treefix_test') {
+              'pointerscan_test', 'treefix_test', 'debugregs_test') {
             fpc -Mobjfpc -Sh "-FuRageEngine" "-FE$out" "-FU$out" "tests/$t.pas"
             if ($LASTEXITCODE -ne 0) { throw "compile failed: $t" }
             & "$out\$t.exe"

@@ -111,7 +111,7 @@ The value moves every time the program starts, so an address alone is not enough
 Some values live in memory that is allocated while the program runs. A **pointer** is a fixed place that holds the current address: find it once and it keeps working.
 
 1. Find the value (`4 Bytes`, exact value, **Change value**, **Next Scan**) and add it to the table.
-2. Right-click it, **Find out what accesses this address**, then press **Change value**. If the list stays empty, see [the code finder shows nothing](#if-something-does-not-work).
+2. Right-click it, **Find out what accesses this address**, then press **Change value**.
 3. Select an instruction and press **More information**. Take one such as `mov [rdx],eax`, where the register between the brackets is not overwritten by the instruction itself (`mov eax,[rax]` gives a wrong guess). The window says what value the pointer probably holds; a number after `+` inside the brackets is the **offset**, otherwise it is 0.
 4. **Stop** and **Close** the list. **New Scan**, tick **Hex**, and scan for that value (`4 Bytes`, or `8 Bytes` if it has more than 8 digits). Addresses shown in green belong to the program file itself and stay put between runs.
 5. Press **Add Address Manually** and tick **Pointer**. Type the green address (for example `"Tutorial-x86_64.exe"+353B00`) in the lower field and the offset in the small field between `<` and `>`, then **OK**.
@@ -132,8 +132,6 @@ The **Hit me** button takes 1 from your health. The goal is to make it add 2, by
 5. **File > Assign to current cheat table**, and close the editor.
 6. In the address table, tick **Active** on the new script entry. Press **Hit me**: the health goes up by 2 and **Next** becomes available.
 7. Untick the entry to undo the change.
-
-**If the tutorial closes at step 6.** This happened twice in testing, with the debugger of step 1 still attached. Start the tutorial again, enter the password `013370`, attach to it, and skip the code finder: in **Memory View** press Ctrl+G, go to the address you noted, then continue from step 3. Without the debugger the same script works.
 
 The template's header comment includes your Windows account name: delete it before you share a script or table.
 
@@ -200,7 +198,6 @@ RageEngine has a built-in MCP server: an assistant such as Claude Code can scan 
 | The first scan finds nothing | Wrong **Value Type**: try `Float`, `Double`, or `All`. Check that the right process is open. |
 | Too many addresses remain | Change the value again and **Next Scan**; `Unchanged value` scans also help. |
 | The value changes back | The program writes it again: tick **Active**, or find what writes to it (step 5). |
-| The code finder shows nothing | Seen after an earlier search in the same session. Close the list, open **Memory View > Tools > Lua Engine**, run `detachIfPossible()`, and search again. |
 | The address is wrong after a restart | Use a pointer (step 6) or a script that finds the code by its bytes (step 7). |
 | The program crashes after a change | Untick the script, restart the program, and check the value type and the code you wrote. |
 | Windows warns about the download | The binaries are unsigned. Compare the SHA-256 sum, or [build from source](../README.md#building-from-source). |

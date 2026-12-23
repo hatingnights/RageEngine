@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.1
+
+### Fixed
+* **The code finder and hardware breakpoints** (the known issues of 2.0.0): after *Stop*, the breakpoint could stay set in the thread that had hit it. The next write then gave the program a single step exception that nobody handled (the program showed an error or closed), and a new search on that thread recorded nothing. It happened on processors with bus lock detection, where the debug status register reads `$FFFF07F0` when idle instead of `$FFFF0FF0`, and was taken for a hit still waiting to be handled. The check is inherited from Cheat Engine.
+
+### Tests
+* `tests/runtime_debugger.ps1` follows *Find out what writes to this address* through two searches and a detach, on a 64 and a 32 bit program; `tests/debugregs_test.pas` covers the register values.
+
+### Known issues
+* Seen once, in one full test run, and not again in 160 further rounds: revoking MCP access while a write watch was running left the test program with an error.
+
 ## 2.0.0
 
 The first stable release of RageEngine 2.
@@ -27,7 +38,7 @@ The first stable release of RageEngine 2.
 * The DLLs no longer contain file paths of the machine that built them.
 
 ### Known issues
-Seen on the tutorial, cause not yet isolated; see the [user guide](docs/GUIDE.md) for the way around.
+Seen on the tutorial; fixed in 2.0.1.
 * After the code finder was used and stopped, a later search in the same session recorded nothing.
 * With the debugger still attached after a code finder search, the tutorial closed when a code injection was enabled and triggered.
 
