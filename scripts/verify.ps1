@@ -1,5 +1,6 @@
 # RageEngine verification: unit tests (FPC + Python) and, unless -SkipRuntime, the live exe tests.
-# -Build first does a clean build of the helper DLLs and the Release exe (scripts\build.ps1).
+# -Build first does a clean build of every component and the Release exe (scripts\build.ps1). The TCC
+# test and the live tests of the components need them built.
 param([switch]$SkipRuntime, [switch]$Build)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
@@ -32,13 +33,32 @@ else {
   if ($LASTEXITCODE -ne 0) { $failed += 'mcp protocol'; $lines | Where-Object { $_ -notlike 'ok *' } }
   "mcp protocol: $($lines | Select-Object -Last 1) ($(@($lines -like 'ok *').Count) checks)"
 }
+# the stdio bridge, in Python and native: the same tests
 & python -I "$root\tests\test_bridge.py"
-if ($LASTEXITCODE -ne 0) { $failed += 'bridge' }
+if ($LASTEXITCODE -ne 0) { $failed += 'bridge (python)' }
+& $fpc -Mobjfpc -Sh -B "-FE$out" "-FU$out" "$root\RageEngine\mcpbridge\rageengine-mcp-bridge.lpr" | Out-Null
+if ($LASTEXITCODE -ne 0) { $failed += 'native bridge (compile)' }
+else {
+  $env:RAGE_BRIDGE = "$out\rageengine-mcp-bridge.exe"
+  try { & python -I "$root\tests\test_bridge.py" } finally { $env:RAGE_BRIDGE = $null }
+  if ($LASTEXITCODE -ne 0) { $failed += 'bridge (native)' }
+}
+# the C compiler DLLs, without a target process
+if (Test-Path "$root\RageEngine\bin\tcc64-64.dll") {
+  & $fpc -Mobjfpc -Sh -B "-FE$out" "-FU$out" "$root\tests\tcc_test.pas" | Out-Null
+  if ($LASTEXITCODE -ne 0) { $failed += 'tcc_test (compile)' }
+  else {
+    $lines = & "$out\tcc_test.exe" "$root\RageEngine\bin"
+    if ($LASTEXITCODE -ne 0) { $failed += 'tcc_test'; $lines | Where-Object { $_ -notlike 'ok *' } }
+    "tcc_test: $($lines | Select-Object -Last 1) ($(@($lines -like 'ok *').Count) checks)"
+  }
+} elseif ($Build) { $failed += 'tcc_test (TCC not built)' }
+else { Write-Host 'tcc_test skipped: TCC is not built (use -Build)' }
 # colours are written in one place only
 & python -I "$root\tools\check_theme.py" $root
 if ($LASTEXITCODE -ne 0) { $failed += 'check_theme' }
 if (-not $SkipRuntime) {
-  foreach ($t in 'runtime_mcp', 'runtime_settings', 'runtime_dlls') {
+  foreach ($t in 'runtime_mcp', 'runtime_settings', 'runtime_dlls', 'runtime_components') {
     Write-Host "== $t"
     $global:LASTEXITCODE = 0
     try { & "$root\tests\$t.ps1" } catch { Write-Host $_; $global:LASTEXITCODE = 1 }

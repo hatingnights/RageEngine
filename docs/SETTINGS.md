@@ -1,6 +1,11 @@
 # Settings
 
-Stored at `%APPDATA%\RageEngine\settings.json`, written atomically (temp file, then replace). Open them from **RageEngine > RageEngine settings...** or the dashboard. Only settings that change real behaviour exist.
+RageEngine has two settings windows:
+
+* **Edit > Settings** (or the **Settings** button, top right): the settings inherited from Cheat Engine (scanning, debugger, hotkeys, Lua and so on). They are kept in the registry under `HKCU\Software\RageEngine`, apart from those of Cheat Engine.
+* **RageEngine > RageEngine settings...** (or **Settings** on the dashboard): the settings of what this fork adds. They are the subject of this page.
+
+The second group is stored at `%APPDATA%\RageEngine\settings.json`, written atomically (temp file, then replace). Only settings that change real behaviour exist. The window has a search field, **Reset category**, **Reset all**, **Import...** and **Export...**.
 
 | Key | Default | Range | Effect |
 |---|---|---|---|

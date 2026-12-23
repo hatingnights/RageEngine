@@ -1,6 +1,6 @@
 program rage_target;
-{ Process with known contents for the live MCP tests. First argument: a folder. It writes
-  info.json there once (addresses), state.json ten times a second (current values) and obeys
+{ Process with known contents for the live MCP tests, built for 64 and 32 bit. First argument: a
+  folder. It writes info.json there once (addresses), state.json ten times a second (current values) and obeys
   command.txt: "hit" takes 7 from health, "heal" restores it, "quit" ends. Ends by itself after ten
   minutes. }
 {$mode objfpc}{$H+}
@@ -43,7 +43,11 @@ var
 { The only code that writes Counter: what watch_start must find. }
 procedure BumpCounter; assembler; nostackframe;
 asm
+{$ifdef CPU64}
   inc dword ptr [rip + Counter]
+{$else}
+  inc dword ptr [Counter]
+{$endif}
   ret
 end;
 
@@ -118,6 +122,7 @@ begin
   end;
   Signature;
   WriteText('info.json', '{"pid":' + IntToStr(GetCurrentProcessId) +
+    ',"bits":' + IntToStr(8 * SizeOf(Pointer)) +
     ',"health":' + Rel(@Health) + ',"money":' + Rel(@Money) + ',"speed":' + Rel(@Speed) +
     ',"counter":' + Rel(@Counter) + ',"name":' + Rel(@PlayerName) + ',"root":' + Rel(@Root) +
     ',"value":' + Hex(@Root^.Inner^.Value) + ',"signature":' + Rel(@Signature) +

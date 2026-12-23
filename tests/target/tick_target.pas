@@ -1,6 +1,7 @@
 program tick_target;
 { Small process for the live tests: ten times a second writes GetTickCount64 (which the speedhack
-  scales, unlike Sleep) to the file given as first argument. Ends by itself after two minutes. }
+  scales, unlike Sleep) to the file given as first argument. A second argument names a DLL to load at
+  start. Built for 64 and 32 bit. Ends by itself after two minutes. }
 {$mode objfpc}{$H+}
 {$APPTYPE GUI}
 uses
@@ -25,6 +26,7 @@ end;
 
 begin
   Path := ParamStr(1);
+  if (ParamCount >= 2) and (LoadLibraryA(PAnsiChar(AnsiString(ParamStr(2)))) = 0) then Halt(1);
   for I := 1 to 1200 do
   begin
     WriteTick;

@@ -30,8 +30,15 @@ try {
     Check 'server answers on 19555' ($r.server.port -eq 19555)
     Invoke-Menu $app.Window 'MCP' 'MCP Manager*'
     Check 'the Manager shows the configured port' ([bool](Find-AppElement $app.Process.Id '19555'))
+    # an entry for each tutorial that is beside the exe (scripts\build.ps1), none for the others
     $help = Get-MenuItems $app.Window 'Help'
-    Check 'no menu entry for tutorials that are not shipped' ($help.Count -gt 0 -and -not ($help.Keys -like '*Tutorial*')) ($help.Keys -join ' | ')
+    $expected = @{ 'Tutorial-x86_64.exe' = 'RageEngine Tutorial (x86_64)*'; 'Tutorial-i386.exe' = 'RageEngine Tutorial'
+      'gtutorial-x86_64.exe' = 'RageEngine Tutorial Games*' }
+    $wrong = foreach ($file in $expected.Keys) {
+      $there = Test-Path (Join-Path (Split-Path $exePath) $file)
+      if ($there -ne [bool](@($help.Keys) -like $expected[$file])) { "$file there=$there" }
+    }
+    Check 'the Help menu offers the tutorials that are there' ($help.Count -gt 0 -and -not $wrong) "$($wrong -join ', ') / $($help.Keys -join ' | ')"
   }
 
   # 2) legacy v1 nested file is migrated

@@ -175,7 +175,13 @@ function Start-Rage([string]$exe, [string]$appData, [string]$workDir, [string[]]
   $h = [IntPtr]::Zero
   for ($i = 0; $i -lt 90 -and $h -eq [IntPtr]::Zero -and -not $p.HasExited; $i++) { Start-Sleep -Milliseconds 500; $h = [RageWin]::MenuWindow([uint32]$p.Id) }
   if ($h -eq [IntPtr]::Zero) {
-    $seen = if ($p.HasExited) { "process exited with $($p.ExitCode)" } else { ([RageWin]::Windows([uint32]$p.Id)) -join '; ' }
+    $seen = if ($p.HasExited) { "process exited with $($p.ExitCode)" } else {
+      # with the text of a message box, which usually says why
+      @(foreach ($line in [RageWin]::Windows([uint32]$p.Id)) {
+        $handle, $class, $title = $line -split '\|', 3
+        if ($class -eq '#32770') { "$line " + (@(Get-Children ([IntPtr][long]$handle) | ForEach-Object { [RageWin]::TextOf($_.Handle) }) -join ' ') } else { $line }
+      }) -join '; '
+    }
     Stop-Rage $p
     throw "main window not found ($seen)"
   }

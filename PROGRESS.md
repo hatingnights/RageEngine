@@ -1,7 +1,7 @@
 # RageEngine 2.0 — Progress Log
 
 ## Phase 0 — Repository Audit (Completed)
-- Verified local repository at `C:\Users\Utente\Desktop\STIIZ\RageEngine` (branch `main`, commit `c085fff`).
+- Verified local repository at the repository root (branch `main`, commit `c085fff`).
 - Verified baseline 64-bit Release binary `RageEngine\bin\RageEngine-x86_64.exe` compiles cleanly with Lazarus 4.8 / FPC 3.2.2.
 - Audited existing custom modules (`RageEngine\mcpserver.pas`, `RageEngine\MainUnit.pas`, `RageEngine\MainUnit2.pas`, `RageEngine\bin\rageengine-mcp-bridge.py`).
 - Identified gaps in MCP v1:

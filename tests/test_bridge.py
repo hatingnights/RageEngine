@@ -10,7 +10,10 @@ import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-BRIDGE = Path(__file__).resolve().parents[1] / 'RageEngine/bin/rageengine-mcp-bridge.py'
+# The same tests for both bridges: RAGE_BRIDGE names the native one (rageengine-mcp-bridge.exe).
+BRIDGE = Path(os.environ.get('RAGE_BRIDGE') or
+              Path(__file__).resolve().parents[1] / 'RageEngine/bin/rageengine-mcp-bridge.py')
+COMMAND = [sys.executable, str(BRIDGE)] if BRIDGE.suffix == '.py' else [str(BRIDGE)]
 VERSION = 'io.modelcontextprotocol/protocolVersion'
 
 
@@ -41,6 +44,17 @@ class Handler(BaseHTTPRequestHandler):
             result = {'text': '\u00e8 \u6f22 \U0001F600', 'echo': request['params']['text']}
         if method == 'large':
             result = {'text': 'x' * (3 * 1024 * 1024)}
+        if method == 'escapes':
+            result = {'text': 'line\n' * 200000}
+        if method == 'chunked':
+            data = json.dumps({'jsonrpc': '2.0', 'id': request['id'], 'result': {'chunks': True}}).encode('utf-8')
+            self.wfile.write(b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n'
+                             b'Transfer-Encoding: chunked\r\n\r\n')
+            for start in range(0, len(data), 7):
+                piece = data[start:start + 7]
+                self.wfile.write(b'%x\r\n%s\r\n' % (len(piece), piece))
+            self.wfile.write(b'0\r\n\r\n')
+            return
         if method == 'refused':
             self.reply(400, {'jsonrpc': '2.0', 'id': None,
                              'error': {'code': -32020, 'message': 'Header mismatch'}})
@@ -113,7 +127,7 @@ class BridgeTests(unittest.TestCase):
     def run_bridge(self, text, token='fixture', arguments=None):
         if arguments is None:
             arguments = ['--url', self.url]
-        result = subprocess.run([sys.executable, str(BRIDGE)] + arguments, input=text.encode('utf-8'),
+        result = subprocess.run(COMMAND + arguments, input=text.encode('utf-8'),
                                 capture_output=True, env=self.environment(token), timeout=30)
         result.stdout = result.stdout.decode('utf-8')
         result.replies = [json.loads(line) for line in result.stdout.split('\n') if line]
@@ -176,7 +190,7 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(result.replies[0]['error']['code'], -32020)
 
     def test_requests_run_in_parallel_and_cancel_closes_the_stream(self):
-        process = subprocess.Popen([sys.executable, str(BRIDGE), '--url', self.url], stdin=subprocess.PIPE,
+        process = subprocess.Popen(COMMAND + ['--url', self.url], stdin=subprocess.PIPE,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=self.environment('fixture'))
         try:
             meta = {VERSION: '2026-07-28'}
@@ -224,6 +238,46 @@ class BridgeTests(unittest.TestCase):
     def test_auth_failure(self):
         result = self.run_bridge('{"jsonrpc":"2.0","method":"ping","id":8}\n', token='wrong')
         self.assertEqual(result.replies[0]['error']['code'], -32000)
+
+    def test_session_file_in_a_folder_with_accents(self):
+        folder = Path(self.temp.name) / 'citt\u00e0 \u6f22'
+        (folder / 'RageEngine').mkdir(parents=True)
+        (folder / 'RageEngine' / 'mcp-session.json').write_text(
+            json.dumps({'url': self.url, 'token': 'fixture'}), encoding='utf-8-sig')
+        env = dict(self.environment(None), LOCALAPPDATA=str(folder))
+        result = subprocess.run(COMMAND, input=b'{"jsonrpc":"2.0","method":"ping","id":5}\n',
+                                capture_output=True, env=env, timeout=30)
+        self.assertEqual(json.loads(result.stdout), {'jsonrpc': '2.0', 'id': 5, 'result': {}})
+
+    def test_ids_come_back_as_sent(self):
+        lines = ['{"jsonrpc":"2.0","method":"ping","id":12345678901234567890}',
+                 '{"jsonrpc":"2.0","method":"ping","id":"a \\u00e8 b"}']
+        result = self.run_bridge('\n'.join(lines) + '\n')
+        self.assertEqual(sorted(str(r['id']) for r in result.replies), ['12345678901234567890', 'a \u00e8 b'])
+
+    def test_chunked_answer(self):
+        result = self.run_bridge('{"jsonrpc":"2.0","method":"chunked","id":11}\n')
+        self.assertEqual(result.replies, [{'jsonrpc': '2.0', 'id': 11, 'result': {'chunks': True}}])
+
+    def test_answer_full_of_escapes_passes_quickly(self):
+        started = time.monotonic()
+        result = self.run_bridge('{"jsonrpc":"2.0","method":"escapes","id":12}\n')
+        self.assertEqual(result.replies[0]['result']['text'], 'line\n' * 200000)
+        self.assertLess(time.monotonic() - started, 20)
+
+    def test_bad_messages_do_not_stop_it(self):
+        lines = [b'[' * 100000, b'{"jsonrpc":"2.0","method":"\xff","id":1}', b'x' * (1024 * 1024 + 10),
+                 b'[1,2]', b'{"jsonrpc":"2.0","method":"ping","id":2}']
+        result = subprocess.run(COMMAND + ['--url', self.url], input=b'\n'.join(lines) + b'\n',
+                                capture_output=True, env=self.environment('fixture'), timeout=30)
+        replies = [json.loads(line) for line in result.stdout.split(b'\n') if line]
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([r.get('error', {}).get('code') for r in replies], [-32700, -32700, -32700, -32600, None])
+        self.assertEqual(replies[-1]['id'], 2)
+
+    def test_a_wrong_timeout_is_a_usage_error(self):
+        result = self.run_bridge('', arguments=['--url', self.url, '--timeout', '0'])
+        self.assertEqual((result.returncode, result.stdout), (2, ''))
 
     def test_non_loopback_endpoint_rejected(self):
         result = self.run_bridge('', arguments=['--url', 'http://example.com/mcp'])

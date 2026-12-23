@@ -1,5 +1,40 @@
 # Changelog
 
+## 2.0.0
+
+The first stable release of RageEngine 2.
+
+### Coming from 1.0.0 or a preview
+
+* **Update if you run 1.0.0, preview 1 or preview 2.** The MCP server of 1.0.0 had no authentication; in previews 1 and 2 a program on your PC could crash RageEngine with a malformed request while the server ran.
+* **MCP** (since preview 3): API 3.0 with 69 tools. An AI client gets a process only after you approve it, at the levels you tick. The old tool names `get_engine_info`, `get_engine_status`, `get_capabilities`, `get_diagnostics` and `get_session_info` are replaced by `get_status`. Copy the client configuration again: the stdio bridge is now an exe.
+* **Look** (since preview 3): one dark theme and a rearranged main window. Colours saved by older versions are ignored once.
+* **Settings from 1.0.0** are not carried over: RageEngine now keeps them under `HKCU\Software\RageEngine`, 1.0.0 shared Cheat Engine's key.
+* **The fork's own windows** (preview 2): settings, dashboard, command palette and Data Inspector under the `RageEngine` menu, and a status bar.
+* **New in this release:** the download now has the components the previews left out, apart from the kernel driver: the C compiler, the Mono and .NET collectors, the 32 bit helper DLLs and the tutorials.
+
+### Added since preview 3
+* 32 bit targets: the helper DLLs (speedhack, VEH debugger, `{$luacode}`, allocation hook, window hook) are built for i386 too.
+* The C compiler (TCC, from `RageEngine/tcclib`): `{$C}` / `{$CCODE}` blocks, Lua `compile()` and `compileTCCLib()`. With it the speedhack is the one written in C again, as upstream; the speedhack DLL remains for targets it does not cover.
+* Mono and .NET data collectors and the .NET interface, and `compileCS()` (`CSCompiler.dll`).
+* The tutorials (64 and 32 bit) and the tutorial games, with RageEngine's name; the games keep their progress under RageEngine's registry key.
+* `rageengine-mcp-bridge.exe`, a native stdio bridge: *Copy stdio bridge config* uses it, so MCP clients need no Python. The Python script stays in the package.
+* `scripts/package.ps1` (portable zip, debug exe, `SHA256SUMS.txt`); `scripts/build.ps1` builds every component from source and leaves the project file as it was.
+* A [user guide](docs/GUIDE.md), from the download to a first session on the tutorial.
+
+### Fixed since preview 3
+* MCP server: for a 32 bit process `list_modules` listed the program's own module twice.
+* The DLLs no longer contain file paths of the machine that built them.
+
+### Known issues
+Seen on the tutorial, cause not yet isolated; see the [user guide](docs/GUIDE.md) for the way around.
+* After the code finder was used and stopped, a later search in the same session recorded nothing.
+* With the debugger still attached after a code finder search, the tutorial closed when a code injection was enabled and triggered.
+
+### Tests
+* `tests/runtime_dlls.ps1` runs on a 64 and a 32 bit target and covers the C compiler and both speedhacks; `tests/runtime_components.ps1` covers Mono (with a stand-in runtime), .NET, `compileCS()` and the tutorials; `tests/runtime_mcp.ps1` runs every MCP tool flow on a 32 bit target too.
+* `tests/tcc_test.pas` loads and uses the four TCC DLLs; `tests/test_bridge.py` runs against both bridges. CI is set up to run both.
+
 ## 2.0.0-preview.3 (pre-release)
 
 ### Changed: the look

@@ -13,9 +13,11 @@ from ctypes import wintypes as wt
 
 VERSION = '2026-07-28'
 FAILS = []
+PREFIX = ''    # put before every check name, to tell two runs of the same checks apart
 
 
 def check(name, condition, extra=''):
+    name = PREFIX + name
     if condition:
         print('ok   ' + name, flush=True)
     else:

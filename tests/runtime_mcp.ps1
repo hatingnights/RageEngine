@@ -1,5 +1,6 @@
 # Drives the real RageEngine exe: MCP server through its menu (Win32 messages), protocol checks, the
-# access dialog and every tool group against a test process (runtime_mcp_flows.py), the Manager,
+# access dialog and every tool group against a test process, 64 and 32 bit (runtime_mcp_flows.py), the
+# stdio bridge config the Manager copies, the Manager,
 # dashboard and settings windows, restart, start/stop cycles, a busy port and closing the application
 # while a client is talking to it. The app gets throw-away APPDATA, LOCALAPPDATA and tables folders.
 # Screenshots go to %TEMP%\rageengine-shots unless -UpdateScreenshots is given.
@@ -33,10 +34,13 @@ function Get-Lists { @(Get-Children (Window $manager) | Where-Object { $_.Class 
 Assert-RageIdle 18337
 # the program the AI client works on, with known contents
 $work = Join-Path $env:TEMP 'rageengine-mcp-live'
-Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force "$work\bin", "$work\tables" | Out-Null
-& 'C:\lazarus\fpc\3.2.2\bin\x86_64-win64\fpc.exe' -Mobjfpc -Sh -B "-FE$work\bin" "-FU$work\bin" "$PSScriptRoot\target\rage_target.pas" | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'rage_target does not compile' }
+$work32 = Join-Path $env:TEMP 'rageengine-mcp-live32'
+Remove-Item -Recurse -Force $work, $work32 -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force "$work\bin", "$work\tables", "$work32\bin", "$work32\tables" | Out-Null
+foreach ($t in @(@($work, 'x86_64', 'win64'), @($work32, 'i386', 'win32'))) {
+  & 'C:\lazarus\fpc\3.2.2\bin\x86_64-win64\fpc.exe' "-P$($t[1])" "-T$($t[2])" -Mobjfpc -Sh -B "-FE$($t[0])\bin" "-FU$($t[0])\bin" "$PSScriptRoot\target\rage_target.pas" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "rage_target ($($t[1])) does not compile" }
+}
 $oldTables = $env:RAGEENGINE_TABLES_DIR; $oldToken = $env:RAGEENGINE_MCP_TOKEN
 $env:RAGEENGINE_TABLES_DIR = "$work\tables"; $env:RAGEENGINE_MCP_TOKEN = $null
 function SessionFile([string]$appData) { Join-Path $appData 'local\RageEngine\mcp-session.json' }
@@ -73,6 +77,32 @@ try {
   Check 'write_workspace checkbox clicked' (Invoke-AppButton $app.Process.Id $writeBox)
   Check 'grants applied' (Wait-Until { (Get-Workspace $server).Count -eq 2 })
   Save-WindowShot (Window $manager) (Join-Path $docs 'mcp-manager-server.png')
+
+  # ---- the stdio bridge as the Manager configures a client -------------------------------------
+  $saved = Get-ClipboardSnapshot
+  $text = ''
+  try {
+    try { [System.Windows.Forms.Clipboard]::Clear() } catch { }
+    Check 'bridge config button clicked' (Invoke-AppButton $app.Process.Id 'Copy stdio bridge config')
+    for ($i = 0; $i -lt 50 -and $text -notlike '*mcpServers*'; $i++) { Start-Sleep -Milliseconds 200; $text = [System.Windows.Forms.Clipboard]::GetText() }
+  } finally { Set-ClipboardSnapshot $saved }
+  $bridge = if ($text -like '*mcpServers*') { ($text | ConvertFrom-Json).mcpServers.'rage-engine' }
+  $native = Join-Path (Split-Path $exePath) 'rageengine-mcp-bridge.exe'
+  Check 'it names the native bridge beside the program' ($bridge.command -eq $native -and (Test-Path $native)) $bridge.command
+  if ($bridge.command -eq $native) {
+    $lines = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}',
+      '{"jsonrpc":"2.0","method":"notifications/initialized"}',
+      '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_status","arguments":{}}}',
+      '{"jsonrpc":"2.0","id":3,"method":"tools/list"}'
+    $oldLocal = $env:LOCALAPPDATA; $env:LOCALAPPDATA = Join-Path $data 'local'
+    try { $replies = @($lines | & $bridge.command @($bridge.args) | ForEach-Object { $_ | ConvertFrom-Json }) }
+    finally { $env:LOCALAPPDATA = $oldLocal }
+    $status = ($replies | Where-Object { $_.id -eq 2 }).result.structuredContent
+    Check 'the copied config reaches the running server through the bridge' ($status.server.port -eq 18337 -and
+      ($replies | Where-Object { $_.id -eq 1 }).result.protocolVersion -eq '2025-06-18') ($replies | ConvertTo-Json -Depth 4 -Compress)
+    $tools = @(($replies | Where-Object { $_.id -eq 3 }).result.tools)
+    Check 'with every tool listed' ($tools.Count -eq 69) "($($tools.Count) tools)"
+  }
   & python -I "$PSScriptRoot\runtime_mcp_perm_check.py" $session
   Check 'permission checks' ($LASTEXITCODE -eq 0)
 
@@ -179,6 +209,17 @@ try {
   Check 'stop removes the session file' (Wait-Until { -not (Test-Path $session) } 5)
   Stop-Rage $app.Process
 
+  # ---- the same access and tool flows on a 32 bit process ----------------------------------------
+  $data = New-TestAppData 'rage-appdata-32' '{"format":"rageengine-settings","schema_version":2,"values":{"security.confirm_grants":false,"general.show_dashboard":false,"mcp.autostart":true}}'
+  $env:RAGEENGINE_TABLES_DIR = "$work32\tables"
+  $app = Start-Rage $exePath $data
+  $session = SessionFile $data
+  Check 'server started' (Wait-Until { Test-Path $session } 20)
+  & python -I "$PSScriptRoot\runtime_mcp_flows.py" $session $app.Process.Id "$work32\bin\rage_target.exe" $work32 x86
+  Check 'access and tool flows, 32 bit target' ($LASTEXITCODE -eq 0)
+  Stop-Rage $app.Process
+  $env:RAGEENGINE_TABLES_DIR = "$work\tables"
+
   # ---- opt-in auto-approval: off by default, the warnings, script, revoke, the indicator ----------
   $data = New-TestAppData 'rage-appdata-auto' '{"values":{"mcp.autostart":true,"general.show_dashboard":false}}'
   $app = Start-Rage $exePath $data
@@ -243,7 +284,7 @@ try {
   if ($idle) { $idle.Close() }
   if ($poller -and -not $poller.HasExited) { Stop-Process -Id $poller.Id -Force }
   if ($app) { Stop-Rage $app.Process }
-  Get-Process -Name 'rage_target' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$work\*" } | Stop-Process -Force
+  Get-Process -Name 'rage_target' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$work\*" -or $_.Path -like "$work32\*" } | Stop-Process -Force
   $env:RAGEENGINE_TABLES_DIR = $oldTables; $env:RAGEENGINE_MCP_TOKEN = $oldToken
   Restore-RageRegistry $registry
 }

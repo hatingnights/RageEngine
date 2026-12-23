@@ -8,6 +8,14 @@ RageEngine/bin/vehdebug-*.dll
 RageEngine/bin/luaclient-*.dll
 RageEngine/bin/allochook-*.dll
 RageEngine/bin/winhook-*.dll
+# the other components scripts/build.ps1 builds (executables are covered above)
+RageEngine/bin/tcc64-*.dll
+RageEngine/bin/CSCompiler.dll
+RageEngine/bin/autorun/dlls/MonoDataCollector*.dll
+RageEngine/bin/autorun/dlls/DotNetInterface.dll
+RageEngine/bin/badassets/
+RageEngine/Tutorial/unitbin/
+RageEngine/Tutorial/graphical/lib/
 RageEngine/winhook/lib/
 *.o
 *.ppu

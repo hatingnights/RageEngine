@@ -495,14 +495,24 @@ procedure TMCPManagerForm.DoCopyBridge(Sender: TObject);
 var
   Root, Srv: TJSONObject;
   Args: TJSONArray;
+  Bridge: string;
+  Native: Boolean;
 begin
   // no token in it: the bridge reads it from the session file the running server writes
+  Bridge := ExtractFilePath(ParamStr(0)) + 'rageengine-mcp-bridge';
+  // the native bridge is built by scripts\build.ps1; a build of the program alone has the script
+  Native := FileExists(Bridge + '.exe');
   Root := TJSONObject.Create;
   try
     Srv := TJSONObject.Create;
-    Srv.Add('command', 'python');
     Args := TJSONArray.Create;
-    Args.Add(ExtractFilePath(ParamStr(0)) + 'rageengine-mcp-bridge.py');
+    if Native then
+      Srv.Add('command', Bridge + '.exe')
+    else
+    begin
+      Srv.Add('command', 'python');
+      Args.Add(Bridge + '.py');
+    end;
     Args.Add('--url');
     Args.Add('http://127.0.0.1:' + IntToStr(CurrentPort) + '/mcp');
     Srv.Add('args', Args);
@@ -512,7 +522,8 @@ begin
     Root.Free;
   end;
   ResultLabel.Caption := 'stdio bridge config copied. It holds no token: the bridge reads the current one ' +
-    'while the server runs. Requires Python on PATH.';
+    'while the server runs.';
+  if not Native then ResultLabel.Caption := ResultLabel.Caption + ' Requires Python on PATH.';
 end;
 
 procedure TMCPManagerForm.DoTest(Sender: TObject);

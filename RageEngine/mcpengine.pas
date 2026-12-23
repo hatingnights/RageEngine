@@ -129,7 +129,8 @@ const
 var
   Snap: THandle;
   E: MODULEENTRY32W;
-  N: Integer;
+  N, I: Integer;
+  Listed: Boolean;
 begin
   Result := nil;
   N := 0;
@@ -139,6 +140,11 @@ begin
     E.dwSize := SizeOf(E);
     if Module32FirstW(Snap, E) then
       repeat
+        // for a 32 bit process Windows names the program itself in both of its module lists
+        Listed := False;
+        for I := 0 to N - 1 do
+          if Result[I].Base = PtrUInt(E.modBaseAddr) then Listed := True;
+        if Listed then Continue;
         if N >= Length(Result) then SetLength(Result, N * 2 + 64);
         Result[N].Name := UTF8Encode(UnicodeString(PWideChar(@E.szModule[0])));
         Result[N].Path := UTF8Encode(UnicodeString(PWideChar(@E.szExePath[0])));

@@ -28,7 +28,7 @@
           <Version Value="11"/>
           <PathDelim Value="\"/>
           <Target>
-            <Filename Value="..\bin\tutorial-$(TargetCPU)"/>
+            <Filename Value="..\bin\Tutorial-$(TargetCPU)"/>
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
@@ -73,7 +73,7 @@
           <Version Value="11"/>
           <PathDelim Value="\"/>
           <Target>
-            <Filename Value="..\bin\tutorial-$(TargetCPU)"/>
+            <Filename Value="..\bin\Tutorial-$(TargetCPU)"/>
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
@@ -127,7 +127,7 @@
           <Version Value="11"/>
           <PathDelim Value="\"/>
           <Target>
-            <Filename Value="..\bin\tutorial-$(TargetCPU)"/>
+            <Filename Value="..\bin\Tutorial-$(TargetCPU)"/>
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
@@ -713,7 +713,7 @@
     <Version Value="11"/>
     <PathDelim Value="\"/>
     <Target>
-      <Filename Value="..\bin\tutorial-$(TargetCPU)"/>
+      <Filename Value="..\bin\Tutorial-$(TargetCPU)"/>
     </Target>
     <SearchPaths>
       <OtherUnitFiles Value="..\betterControls"/>

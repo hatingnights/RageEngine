@@ -1,8 +1,9 @@
 """Live checks of the access model and of every tool group against the real exe and a test process.
 The script plays both sides: the AI client over HTTP, and the person, by pressing buttons in the
 windows of the RageEngine process it was given.
-Usage: python -I runtime_mcp_flows.py <mcp-session.json> <rageengine pid> <rage_target.exe> <work dir> [closing|auto]
+Usage: python -I runtime_mcp_flows.py <mcp-session.json> <rageengine pid> <rage_target.exe> <work dir> [closing|auto|x86]
 The server must be running with no grant; RAGEENGINE_TABLES_DIR of the app must be <work dir>\\tables.
+"x86" says that rage_target.exe is the 32 bit build: the same checks, for a 32 bit process.
 With "closing" only the last scenario runs: RageEngine is closed while the client holds a grant.
 With "auto" only the opt-in auto-approval runs; the app must start with default settings."""
 import ctypes
@@ -14,6 +15,7 @@ import time
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import mcp_live  # noqa: E402
 from mcp_live import (Server, check, child, children, click, close, enabled, find_window, finish,  # noqa: E402
                       invoke_menu, main_window, menu_item, read_json, send, text_of, top_windows,
                       user32, wait_until, class_of, click_status, key, send, width_of, accented, save_picture,
@@ -28,6 +30,9 @@ ASK = 'RageEngine | AI access request'
 GRANT = 'RageEngine | Allow AI access'
 MAIN = main_window(APP)
 targets = []
+BITS = 32 if 'x86' in sys.argv[5:] else 64
+if BITS == 32:
+    mcp_live.PREFIX = '32 bit: '
 
 
 class Target:
@@ -190,7 +195,9 @@ def grant_flow():
 def reading():
     info = first.info
     process = server.ok('get_process_info', 'get_process_info')
-    check('64 bit target', process.get('pointer_size') == 8 and process.get('architecture') == 'x86_64', process)
+    expected = (8, 'x86_64') if BITS == 64 else (4, 'x86')
+    check('the target is %d bit' % BITS, info['bits'] == BITS and
+          (process.get('pointer_size'), process.get('architecture')) == expected, process)
     modules = server.ok('list_modules', 'list_modules', {'filter': 'rage_target'})
     check('the program module', modules.get('total') == 1, modules)
     regions = server.ok('list_memory_regions', 'list_memory_regions', {'module': 'rage_target.exe'})
@@ -432,7 +439,7 @@ def debugging():
     check('the writing instruction is found', any(int(i['address'], 16) == writer
                                                   for i in results.get('instructions', [])), results)
     check('with count and registers', results.get('total_hits', 0) > 3 and
-          'RIP' in results.get('instructions', [{}])[0].get('registers', ''), results)
+          ('RIP' if BITS == 64 else 'EIP') in results.get('instructions', [{}])[0].get('registers', ''), results)
     server.ok('watch_stop', 'watch_stop', {'watch_id': watch.get('watch_id')})
     check('the program still runs', first.counts())
     for kind, address in (('accesses', info['counter']), ('execute', info['writer'])):
@@ -449,7 +456,7 @@ def debugging():
 
     context = wait_until(stopped, 8, 0.3) or {}
     check('stopped at the instruction', int(context.get('address', '0'), 16) == writer, context)
-    check('with registers', 'RAX' in context.get('registers', {}), context)
+    check('with registers', ('RAX' if BITS == 64 else 'EAX') in context.get('registers', {}), context)
     server.ok('debug_step', 'debug_step')
     after = wait_until(lambda: (lambda d: d if d and int(d['address'], 16) != writer else None)(stopped()), 8, 0.3)
     check('one instruction further', after, after)

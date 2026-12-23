@@ -76,6 +76,14 @@ type
 
 function altnamer(s: string): string;
 begin
+  // RageEngine: the texts, translated ones too, name Cheat Engine and CE. The forum linked on the
+  // last page is Cheat Engine's and keeps its name.
+  s:=StringReplace(s, 'Cheat Engine Forum', #1, [rfReplaceAll]);
+  s:=StringReplace(s, ' (or CE for short)', '', [rfReplaceAll]);
+  s:=StringReplace(s, 'Cheat Engine', 'RageEngine', [rfReplaceAll]);
+  s:=StringReplace(s, 'of CE)', 'of RageEngine)', [rfReplaceAll]);
+  s:=StringReplace(s, 'change CE''s', 'change RageEngine''s', [rfReplaceAll]);
+  s:=StringReplace(s, #1, 'Cheat Engine Forum', [rfReplaceAll]);
   {$ifdef altname}
   s:=StringReplace(s, 'Cheat Engine','Runtime Modifier',[rfReplaceAll, rfIgnoreCase]);
   s:=StringReplace(s, 'cheating in','modding',[rfReplaceAll]);
